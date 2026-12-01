@@ -570,9 +570,9 @@
   const SITE = {
     phone: "801-580-7925",
     email: "carriagehousesheds@gmail.com",
-    // Address of the service that texts leads to the owner (see lead-worker/README.md).
+    // FormSubmit emails each request to this address (free; activated by a link sent to that inbox).
     // Leave blank and the form opens the visitor's email app instead.
-    formEndpoint: ""
+    formEndpoint: "https://formsubmit.co/ajax/carriagehousesheds@gmail.com"
   };
 
   const digits = SITE.phone.replace(/\D/g, "");
@@ -654,14 +654,24 @@
     document.getElementById("send-mail").href = mailto;
     document.getElementById("send-sms").href = `sms:${digits}?&body=${encodeURIComponent("Quote request\n" + body)}`;
 
+    // Bots fill the hidden field: drop those without emailing anyone.
+    if (form.website.value) return show(5);
+
     // Only say "your request is in" when the form service confirms it received the lead.
     if (SITE.formEndpoint) {
       const btn = form.querySelector(".submit");
       btn.disabled = true;
       let sent = false;
       try {
-        const res = await fetch(SITE.formEndpoint, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ ...lead, website: form.website.value }) });
-        sent = res.ok;
+        const res = await fetch(SITE.formEndpoint, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({
+          _subject: `New quote request: ${lead.name}${lead.project ? " (" + lead.project + ")" : ""}`,
+          _template: "table", _captcha: "false", _honey: form.website.value,
+          _blacklist: "seo services, backlinks, guest post, web design services, crypto investment, online casino",
+          Name: name, Phone: phone, City: lead.city, "Shed type": lead.project, Details: lead.details, Timeline: lead.timeline, Message: lead.message
+        }) });
+        // FormSubmit can answer 200 with success "false" (for example before activation)
+        const out = await res.json();
+        sent = res.ok && String(out.success) === "true";
       } catch (err) { /* network error: fall through to the manual options */ }
       btn.disabled = false;
       if (sent) return show(5);

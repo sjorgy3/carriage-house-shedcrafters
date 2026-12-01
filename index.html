@@ -483,18 +483,14 @@
 
           <div class="q-step done" data-step="5">
             <div class="ok"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-            <h3>Thanks, your request is in!</h3>
-            <p>Bryce or Scott will call or text you within one business day. Need us sooner? Call <a data-site="tel" href="tel:8015807925" style="color:var(--copper);font-weight:600"><span data-site="phone">801-580-7925</span></a>.</p>
+            <h3>Thanks! We'll reach out soon.</h3>
+            <p>We got your request. Bryce or Scott will call or text you within one business day. Need us sooner? Call <a data-site="tel" href="tel:8015807925" style="color:var(--copper);font-weight:600"><span data-site="phone">801-580-7925</span></a>.</p>
           </div>
 
           <div class="q-step done" data-step="6">
-            <h3 id="send-title">One more step: send your request</h3>
-            <p id="send-text">Your <span id="send-app">email</span> app should open with your request filled in. <b>Press send there</b> so we get it. If nothing opened, use a button below or call <a data-site="tel" href="tel:8015807925" style="color:var(--copper);font-weight:600"><span data-site="phone">801-580-7925</span></a>.</p>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px">
-              <a id="send-sms" href="sms:8015807925" class="btn btn-copper">Send as text</a>
-              <a id="send-mail" href="mailto:carriagehousesheds@gmail.com" class="btn btn-line">Send as email</a>
-            </div>
-            <button type="button" class="back" data-back-to="4">← Back</button>
+            <h3>Sorry, that didn't go through</h3>
+            <p>Please try again, or call or text us at <a data-site="tel" href="tel:8015807925" style="color:var(--copper);font-weight:600"><span data-site="phone">801-580-7925</span></a>.</p>
+            <button type="button" class="btn btn-copper" data-back-to="4" style="margin-top:16px">Try again</button>
           </div>
         </form>
       </div>
@@ -571,7 +567,6 @@
     phone: "801-580-7925",
     email: "carriagehousesheds@gmail.com",
     // Web app address of the Google script that emails leads (code in lead-email/Code.gs).
-    // Leave blank and the form opens the visitor's email app instead.
     formEndpoint: "https://script.google.com/macros/s/AKfycbw-4zlg6ZHwHA8eZeeU_cqrNVsl4cqQ7w8GZdo4YJmuK3OAlLvn5GoLt0zzKTw6jkLP/exec"
   };
 
@@ -605,7 +600,7 @@
     step = n;
     form.querySelectorAll(".q-step").forEach(s => s.classList.toggle("on", +s.dataset.step === n));
     document.getElementById("q-bar").style.width = Math.min(n, 4) * 25 + "%";
-    document.getElementById("q-count").textContent = n <= 4 ? `Step ${n} of 4` : n === 5 ? "Done" : "Almost done";
+    document.getElementById("q-count").textContent = n <= 4 ? `Step ${n} of 4` : n === 5 ? "Done" : "";
     if (n === 4 && matchMedia("(min-width: 641px)").matches) setTimeout(() => form.name.focus({ preventScroll: true }), 60);
   }
 
@@ -649,37 +644,23 @@
     if (!name || !phoneOk) return;
 
     const lead = { project: data.project, details: data.type, timeline: data.timeline, name, phone, city: form.city.value.trim(), message: form.message.value.trim() };
-    const body = Object.entries(lead).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join("\n");
-    const mailto = `mailto:${SITE.email}?subject=${encodeURIComponent("Quote request: " + (lead.project || ""))}&body=${encodeURIComponent(body)}`;
-    document.getElementById("send-mail").href = mailto;
-    document.getElementById("send-sms").href = `sms:${digits}?&body=${encodeURIComponent("Quote request\n" + body)}`;
-
     // Bots fill the hidden field: drop those without emailing anyone.
     if (form.website.value) return show(5);
 
-    // Only say "your request is in" when the form service confirms it received the lead.
-    if (SITE.formEndpoint) {
-      const btn = form.querySelector(".submit");
-      btn.disabled = true;
-      let sent = false;
-      try {
-        // text/plain so the browser skips a preflight request, which Apps Script cannot answer
-        const res = await fetch(SITE.formEndpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(lead) });
-        const out = await res.json();
-        sent = res.ok && String(out.success) === "true";
-      } catch (err) { /* network error: fall through to the manual options */ }
-      btn.disabled = false;
-      if (sent) return show(5);
-      document.getElementById("send-title").textContent = "Your request didn't go through";
-      document.getElementById("send-text").textContent = `Please text or email it to us below, or call ${SITE.phone}.`;
-      return show(6);
-    }
-
-    // No service set up yet: phones open a filled-in text, computers open an email.
-    const onPhone = /Android|iPhone|iPod/i.test(navigator.userAgent);
-    document.getElementById("send-app").textContent = onPhone ? "texting" : "email";
-    show(6);
-    window.location.href = onPhone ? document.getElementById("send-sms").href : mailto;
+    // Only say thanks when the script confirms the email was sent.
+    const btn = form.querySelector(".submit"), label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Sending…";
+    let sent = false;
+    try {
+      // text/plain so the browser skips a preflight request, which Apps Script cannot answer
+      const res = await fetch(SITE.formEndpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(lead) });
+      const out = await res.json();
+      sent = res.ok && String(out.success) === "true";
+    } catch (err) { /* network error: show the try-again message */ }
+    btn.disabled = false;
+    btn.textContent = label;
+    show(sent ? 5 : 6);
   });
 </script>
 </body>

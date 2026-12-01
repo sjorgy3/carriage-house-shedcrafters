@@ -6,672 +6,337 @@
 <title>Carriage House ShedCrafters | Custom Sheds in Utah</title>
 <meta name="description" content="Custom storage sheds, workshops and backyard offices, built on-site along the Wasatch Front from Park City to Grantsville. Licensed and insured. Free quote: 801-580-7925.">
 <link rel="canonical" href="https://www.carriagehousesheds.com/">
+<meta property="og:title" content="Carriage House ShedCrafters | Custom Sheds in Utah">
+<meta property="og:description" content="Custom sheds built in your backyard. Get a free quote.">
+<meta property="og:image" content="https://www.carriagehousesheds.com/images/gallery/shed-03.jpg">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="images/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --ink: #171614;
-    --ink-2: #5f5a52;
-    --paper: #ffffff;
-    --stone: #f4f1ec;
-    --line: #e5dfd5;
-    --copper: #b4612b;
-    --copper-dark: #974f20;
-    --copper-tint: #f8ece3;
-    --max: 1240px;
-    --shadow: 0 2px 4px rgba(0,0,0,.04), 0 18px 40px rgba(0,0,0,.10);
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
-  body { font-family: Inter, system-ui, sans-serif; color: var(--ink); background: var(--paper); line-height: 1.6; -webkit-font-smoothing: antialiased; }
-  a { color: inherit; text-decoration: none; }
-  img { display: block; max-width: 100%; }
-  button { font: inherit; color: inherit; }
-  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
-  .serif { font-family: "DM Serif Display", Georgia, serif; font-weight: 400; letter-spacing: -0.01em; }
-  h1, h2 { font-family: "DM Serif Display", Georgia, serif; font-weight: 400; line-height: 1.05; letter-spacing: -0.01em; }
-  h1 { font-size: clamp(2.6rem, 5.6vw, 4.6rem); }
-  h2 { font-size: clamp(2rem, 4vw, 3.1rem); }
-  h3 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.25; }
-  .kicker { font-size: .78rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--copper); }
-  .lead { font-size: 1.12rem; color: var(--ink-2); max-width: 56ch; }
-  section { padding: 110px 0; }
-  .head { max-width: 720px; margin-bottom: 52px; }
-  .head h2 { margin: 12px 0 14px; }
-  .head.center { text-align: center; margin-left: auto; margin-right: auto; }
-  .head.center .lead { margin: 0 auto; }
+:root { --ink:#1c1b1a; --soft:#5d5953; --bg:#f6f3ee; --line:#e2dcd2; --red:#b51f29; --red-d:#8f151d; --tint:#fbeceb; --r:12px; }
+* { box-sizing:border-box; margin:0; padding:0; }
+html { scroll-behavior:smooth; -webkit-text-size-adjust:100%; }
+body { font:400 1rem/1.6 Inter,system-ui,sans-serif; color:var(--ink); background:#fff; }
+img { display:block; max-width:100%; }
+a { color:inherit; }
+button,input,select,textarea { font:inherit; color:inherit; }
+:focus-visible { outline:3px solid var(--red); outline-offset:2px; }
+.wrap { max-width:1180px; margin:0 auto; padding:0 24px; }
+h1,h2 { font-family:"Zilla Slab",Georgia,serif; font-weight:700; line-height:1.08; letter-spacing:-.01em; text-wrap:balance; }
+h1 { font-size:clamp(2.1rem,5vw,3.7rem); }
+h2 { font-size:clamp(1.8rem,3.6vw,2.6rem); }
+h3 { font-size:1.08rem; line-height:1.3; }
+section { padding:84px 0; }
+.lead { color:var(--soft); font-size:1.08rem; max-width:58ch; margin-top:10px; }
+.head { margin-bottom:34px; }
+.btn { display:inline-flex; align-items:center; justify-content:center; min-height:50px; padding:12px 24px; border-radius:10px; border:2px solid var(--red); background:var(--red); color:#fff; font-weight:700; text-decoration:none; cursor:pointer; white-space:nowrap; }
+.btn:hover { background:var(--red-d); border-color:var(--red-d); }
+.btn.line { background:#fff; color:var(--ink); border-color:var(--line); }
+.btn.line:hover { border-color:var(--ink); }
+.btn[disabled] { opacity:.65; cursor:wait; }
 
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 15px 26px; border-radius: 6px; font-weight: 600; font-size: 1rem; border: 1.5px solid transparent; cursor: pointer; transition: background .15s, border-color .15s, color .15s; white-space: nowrap; }
-  .btn-copper { background: var(--copper); color: #fff; }
-  .btn-copper:hover { background: var(--copper-dark); }
-  .btn-line { border-color: var(--line); background: #fff; }
-  .btn-line:hover { border-color: var(--ink); }
-  .btn-glass { border-color: rgba(255,255,255,.45); color: #fff; }
-  .btn-glass:hover { border-color: #fff; background: rgba(255,255,255,.08); }
+header { position:sticky; top:0; z-index:20; background:#fff; border-bottom:1px solid var(--line); }
+.nav { display:flex; align-items:center; justify-content:space-between; gap:20px; height:84px; }
+.nav .logo img { height:72px; width:auto; }
+.nav nav { display:flex; gap:26px; font-weight:500; }
+.nav nav a { text-decoration:none; } .nav nav a:hover { color:var(--red); }
+.nav .right { display:flex; align-items:center; gap:18px; }
+.nav .tel { font-weight:700; text-decoration:none; white-space:nowrap; }
 
-  /* ---------- Header ---------- */
-  header { position: sticky; top: 0; z-index: 50; background: #fff; border-bottom: 1px solid var(--line); }
-  .nav { height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-  .brand { display: flex; flex-direction: column; line-height: 1; white-space: nowrap; }
-  .brand .serif { font-size: 1.55rem; }
-  .brand small { font-size: .66rem; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--ink-2); margin-top: 4px; }
-  .links { display: flex; gap: 24px; white-space: nowrap; font-size: .95rem; font-weight: 500; color: var(--ink-2); }
-  .links a:hover { color: var(--ink); }
-  .nav-right { display: flex; align-items: center; gap: 18px; }
-  .phone { font-weight: 600; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
-  .nav .btn { padding: 12px 20px; font-size: .95rem; }
-  .burger { display: none; background: none; border: 0; padding: 6px; cursor: pointer; }
-  .drawer { display: none; }
+.hero { background:var(--bg); padding:56px 0 64px; }
+.hero .wrap { display:grid; grid-template-columns:1fr 470px; grid-template-areas:"copy form" "pics form"; gap:26px 56px; align-items:start; }
+.copy { grid-area:copy; } .formcol { grid-area:form; } .pics { grid-area:pics; }
+.copy p { font-size:1.13rem; color:var(--soft); margin-top:14px; max-width:46ch; }
+.proof { list-style:none; display:flex; flex-wrap:wrap; gap:8px 22px; margin-top:18px; font-weight:600; font-size:.95rem; }
+.proof li::before { content:"✓"; color:var(--red); font-weight:700; margin-right:8px; }
+.pics { display:grid; grid-template-columns:2fr 1fr; gap:12px; }
+.pics img { width:100%; height:100%; object-fit:cover; border-radius:var(--r); }
+.pics .big { grid-row:span 2; aspect-ratio:4/3; }
 
-  /* ---------- Hero ---------- */
-  .hero { position: relative; min-height: calc(100vh - 72px); display: flex; align-items: center; color: #fff; padding: 90px 0; overflow: hidden; }
-  .hero-bg { position: absolute; inset: 0; z-index: -2; background: #1d1813 url("images/project-3.jpg") center/cover no-repeat; }
-  .hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(15,13,11,.9) 0%, rgba(15,13,11,.82) 50%, rgba(15,13,11,.3) 100%); }
-  .hero-inner { max-width: 640px; }
-  .hero .kicker { color: #e9b48c; }
-  .hero h1 { margin: 16px 0 20px; }
-  .hero p { font-size: 1.15rem; color: rgba(255,255,255,.82); max-width: 52ch; }
-  .picker { margin-top: 36px; }
-  .picker-label { font-weight: 600; margin-bottom: 12px; }
-  .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-  .chip { display: flex; flex-direction: column; text-align: left; border-radius: 10px; overflow: hidden; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.22); cursor: pointer; transition: transform .15s, border-color .15s, background .15s; color: #fff; padding: 0; }
-  .chip:hover { transform: translateY(-3px); border-color: #fff; background: rgba(255,255,255,.14); }
-  .chip img { width: 100%; height: 92px; object-fit: cover; }
-  .chip span { padding: 10px 12px; font-weight: 600; font-size: .95rem; display: flex; justify-content: space-between; }
-  .hero-call { margin-top: 18px; color: rgba(255,255,255,.75); font-size: .95rem; }
-  .hero-call a { color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-  .proof { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 38px; padding-top: 26px; border-top: 1px solid rgba(255,255,255,.18); font-size: .92rem; color: rgba(255,255,255,.85); }
-  .proof span { display: flex; align-items: center; gap: 8px; }
-  .proof svg { color: #e9b48c; flex: none; }
+.card { background:#fff; border:1px solid var(--line); border-top:6px solid var(--red); border-radius:16px; padding:28px; box-shadow:0 20px 50px rgba(40,25,10,.12); scroll-margin-top:100px; }
+.card h2 { font-size:1.75rem; }
+.card .sub { color:var(--soft); margin:4px 0 18px; }
+fieldset { border:0; min-width:0; margin-bottom:16px; }
+legend,.f label { font-weight:600; font-size:.92rem; margin-bottom:7px; display:block; }
+.opt { font-weight:400; color:var(--soft); }
+.types { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.types label { position:relative; display:block; }
+.types input { position:absolute; opacity:0; inset:0; }
+.types span { display:flex; align-items:center; justify-content:center; min-height:48px; padding:8px; border:1.5px solid var(--line); border-radius:10px; font-weight:600; font-size:.95rem; cursor:pointer; text-align:center; }
+.types input:checked + span { border-color:var(--red); background:var(--tint); color:var(--red-d); }
+.types input:focus-visible + span { outline:3px solid var(--red); outline-offset:2px; }
+.f { margin-bottom:14px; }
+.f input,.f select,.f textarea { width:100%; min-height:52px; padding:12px 14px; border:1.5px solid #cfc7bb; border-radius:10px; background:#fff; font-size:1rem; }
+.f textarea { min-height:84px; resize:vertical; }
+.f .err { border-color:var(--red); }
+.msg { display:block; color:var(--red); font-size:.88rem; font-weight:500; margin-top:4px; } .msg:empty { display:none; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.more { margin-bottom:16px; border:1px dashed #cfc7bb; border-radius:10px; }
+.more summary { cursor:pointer; padding:12px 14px; font-weight:600; font-size:.95rem; }
+.more div.in { padding:4px 14px 2px; }
+.pick { display:none; align-items:center; gap:12px; margin-bottom:14px; padding:8px; background:var(--tint); border-radius:10px; font-size:.92rem; }
+.pick.on { display:flex; } .pick img { width:64px; height:48px; object-fit:cover; border-radius:6px; }
+.pick button { margin-left:auto; background:none; border:0; text-decoration:underline; cursor:pointer; padding:8px; }
+.submit { width:100%; min-height:58px; font-size:1.1rem; }
+.fine { text-align:center; font-size:.85rem; color:var(--soft); margin-top:10px; }
+.hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+.thanks { text-align:center; padding:34px 6px; }
+.thanks .tick { width:64px; height:64px; margin:0 auto 16px; border-radius:50%; background:var(--tint); color:var(--red); display:grid; place-items:center; font-size:1.9rem; font-weight:700; }
+.thanks p { color:var(--soft); margin-top:8px; }
+.fail { display:none; margin:0 0 12px; padding:12px 14px; border-radius:10px; background:var(--tint); color:var(--red-d); font-weight:500; } .fail.on { display:block; }
 
-  /* ---------- Why ---------- */
-  .why { background: var(--stone); padding: 70px 0; }
-  .why-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 36px; }
-  .why-item svg { color: var(--copper); margin-bottom: 14px; }
-  .why-item h3 { font-size: 1.08rem; margin-bottom: 6px; }
-  .why-item p { color: var(--ink-2); font-size: .95rem; }
+.gal { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+.ph { padding:0; border:0; border-radius:10px; overflow:hidden; aspect-ratio:4/3; cursor:zoom-in; background:var(--bg); }
+.ph img { width:100%; height:100%; object-fit:cover; transition:transform .3s; } .ph:hover img { transform:scale(1.04); }
+dialog { border:0; padding:0; margin:auto; width:min(1000px,96vw); max-height:96vh; border-radius:14px; background:#fff; }
+dialog::backdrop { background:rgba(15,12,10,.85); }
+dialog img { width:100%; height:min(70vh,720px); object-fit:contain; background:#16130f; }
+.lb { display:flex; gap:8px; align-items:center; padding:12px; } .lb .cnt { margin:0 auto; color:var(--soft); font-size:.9rem; white-space:nowrap; }
+.lb .btn { min-height:46px; padding:8px 16px; }
+.x { position:absolute; top:10px; right:10px; width:44px; height:44px; border-radius:50%; border:0; background:#fff; font-size:1.4rem; cursor:pointer; }
 
-  /* ---------- Services ---------- */
-  .svc-grid { display: grid; grid-template-columns: 1.25fr 1fr; grid-template-rows: auto auto; gap: 22px; }
-  .svc { position: relative; border-radius: 14px; overflow: hidden; color: #fff; min-height: 340px; display: flex; align-items: flex-end; isolation: isolate; }
-  .svc.big { grid-row: span 2; min-height: 700px; }
-  .svc img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform .6s ease; }
-  .svc:hover img { transform: scale(1.04); }
-  .svc::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0,0,0,0) 20%, rgba(0,0,0,.55) 55%, rgba(0,0,0,.88) 100%); }
-  .svc-body { padding: 32px; width: 100%; }
-  .svc-body h3 { font-family: "DM Serif Display", Georgia, serif; font-weight: 400; font-size: 2rem; letter-spacing: 0; }
-  .svc-body p { color: rgba(255,255,255,.85); margin: 6px 0 16px; max-width: 46ch; }
-  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
-  .tags span { font-size: .8rem; padding: 5px 11px; border-radius: 99px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); }
-  .svc .btn { padding: 12px 20px; }
-  .svc-btns { display: flex; gap: 10px; flex-wrap: wrap; }
-  .opts { display: flex; flex-wrap: wrap; gap: 10px; }
-  .opts span { padding: 10px 16px; border-radius: 99px; background: #fff; border: 1px solid var(--line); font-weight: 500; }
-
-  /* ---------- Process ---------- */
-  .dark { background: var(--ink); color: #fff; }
-  .dark .lead { color: rgba(255,255,255,.7); }
-  .dark .kicker { color: #e9b48c; }
-  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; background: rgba(255,255,255,.1); border-radius: 14px; overflow: hidden; }
-  .step { background: var(--ink); padding: 38px 34px; }
-  .step .n { font-family: "DM Serif Display", Georgia, serif; font-size: 3rem; color: #e9b48c; line-height: 1; }
-  .step h3 { margin: 18px 0 8px; font-size: 1.2rem; }
-  .step p { color: rgba(255,255,255,.7); }
-
-  /* ---------- Work ---------- */
-  .gallery { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 220px; gap: 12px; }
-  .gallery img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
-  .gallery img:nth-child(1) { grid-column: span 2; grid-row: span 2; }
-  .gallery img:last-child { grid-column: span 2; }
-
-  /* ---------- Quote ---------- */
-  .quote { background: var(--stone); }
-  .quote-grid { display: grid; grid-template-columns: 1fr 560px; gap: 70px; align-items: start; }
-  .next { list-style: none; margin-top: 30px; display: grid; gap: 18px; }
-  .next li { display: grid; grid-template-columns: 34px 1fr; gap: 14px; }
-  .next b { display: block; }
-  .next span.d { color: var(--ink-2); font-size: .95rem; }
-  .next .dot { width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; font-weight: 700; font-size: .9rem; color: var(--copper); }
-  .talk { margin-top: 34px; padding: 22px; border-radius: 12px; background: #fff; border: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
-  .talk small { display: block; color: var(--ink-2); font-size: .85rem; }
-  .talk .serif { font-size: 1.7rem; line-height: 1.1; }
-  .talk-btns { display: flex; gap: 8px; }
-  .talk-btns .btn { padding: 11px 18px; }
-
-  .card { background: #fff; border-radius: 16px; box-shadow: var(--shadow); padding: 34px; }
-  .card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-  .card-top h3 { font-size: 1.35rem; }
-  .card-top span { font-size: .85rem; color: var(--ink-2); font-weight: 500; white-space: nowrap; }
-  .bar { height: 4px; background: var(--stone); border-radius: 99px; margin: 16px 0 26px; overflow: hidden; }
-  .bar i { display: block; height: 100%; width: 25%; background: var(--copper); transition: width .3s; }
-  .q-step { display: none; }
-  .q-step.on { display: block; animation: rise .25s ease; }
-  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-  .q { font-weight: 600; font-size: 1.1rem; margin-bottom: 16px; }
-  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .tile { padding: 0; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; cursor: pointer; text-align: left; transition: border-color .12s, box-shadow .12s; }
-  .tile:hover, .tile.sel { border-color: var(--copper); box-shadow: 0 0 0 3px var(--copper-tint); }
-  .tile img { width: 100%; height: 96px; object-fit: cover; }
-  .tile .ph { height: 96px; background: var(--stone); display: grid; place-items: center; color: var(--ink-2); }
-  .tile b { display: block; padding: 10px 12px 2px; font-size: .97rem; }
-  .tile small { display: block; padding: 0 12px 11px; color: var(--ink-2); font-size: .8rem; }
-  .rows { display: grid; gap: 10px; }
-  .row { display: flex; justify-content: space-between; align-items: center; padding: 15px 16px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; font-weight: 500; text-align: left; transition: border-color .12s, box-shadow .12s; }
-  .row::after { content: "→"; color: var(--ink-2); }
-  .row:hover, .row.sel { border-color: var(--copper); box-shadow: 0 0 0 3px var(--copper-tint); }
-  .f { margin-bottom: 14px; }
-  .f label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 6px; }
-  .f label span { font-weight: 400; color: var(--ink-2); }
-  .f input, .f textarea { width: 100%; padding: 14px; border: 1.5px solid var(--line); border-radius: 8px; font: inherit; font-size: 1rem; background: #fff; color: var(--ink); }
-  .f input:focus, .f textarea:focus { outline: none; border-color: var(--copper); box-shadow: 0 0 0 3px var(--copper-tint); }
-  .f input.err { border-color: #c0392b; }
-  .f .msg { display: block; color: #c0392b; font-size: .85rem; margin-top: 4px; }
-  .f .msg:empty { display: none; }
-  .f textarea { min-height: 76px; resize: vertical; }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .submit { width: 100%; margin-top: 4px; padding: 17px; font-size: 1.05rem; }
-  .fine { text-align: center; font-size: .8rem; color: var(--ink-2); margin-top: 12px; }
-  .back { background: none; border: 0; color: var(--ink-2); cursor: pointer; font-weight: 600; font-size: .9rem; margin-top: 16px; padding: 4px 0; }
-  .back:hover { color: var(--ink); }
-  .done { text-align: center; padding: 20px 0 6px; }
-  .done .ok { width: 60px; height: 60px; border-radius: 50%; background: var(--copper-tint); color: var(--copper); display: grid; place-items: center; margin: 0 auto 16px; }
-  .done p { color: var(--ink-2); margin-top: 8px; }
-
-  /* ---------- FAQ ---------- */
-  .faq-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 70px; }
-  details { border-top: 1px solid var(--line); padding: 22px 0; }
-  details:last-child { border-bottom: 1px solid var(--line); }
-  summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 20px; font-weight: 600; font-size: 1.05rem; }
-  summary::-webkit-details-marker { display: none; }
-  summary::after { content: "+"; font-size: 1.5rem; line-height: 1; color: var(--copper); transition: transform .2s; }
-  details[open] summary::after { transform: rotate(45deg); }
-  details p { color: var(--ink-2); margin-top: 10px; }
-
-  /* ---------- Footer ---------- */
-  .cta { position: relative; color: #fff; text-align: center; padding: 120px 0; isolation: isolate; overflow: hidden; }
-  .cta img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
-  .cta::after { content: ""; position: absolute; inset: 0; background: rgba(15,13,11,.72); z-index: -1; }
-  .cta p { color: rgba(255,255,255,.8); font-size: 1.15rem; margin: 14px auto 32px; max-width: 50ch; }
-  .cta .btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-  footer { background: var(--ink); color: rgba(255,255,255,.7); padding: 60px 0 40px; font-size: .92rem; }
-  .foot { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 40px; }
-  footer .brand { color: #fff; margin-bottom: 14px; }
-  footer .brand small { color: rgba(255,255,255,.55); }
-  footer h4 { color: #fff; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 14px; }
-  footer nav { display: grid; gap: 8px; }
-  footer a:hover { color: #fff; }
-  .legal { margin-top: 44px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.12); font-size: .8rem; color: rgba(255,255,255,.45); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-
-  .mbar { display: none; }
-
-  /* ---------- Responsive ---------- */
-  @media (max-width: 1180px) {
-    .links { display: none; }
-    .burger { display: block; }
-    .drawer { position: absolute; top: 72px; left: 0; right: 0; background: #fff; border-bottom: 1px solid var(--line); box-shadow: var(--shadow); padding: 8px 24px 22px; flex-direction: column; }
-    .drawer.open { display: flex; }
-    .drawer a { padding: 14px 0; border-bottom: 1px solid var(--line); font-weight: 600; }
-    .drawer .btn { margin-top: 16px; border: 0; }
-    .quote-grid, .faq-grid { grid-template-columns: 1fr; gap: 44px; }
-    .why-grid { grid-template-columns: 1fr 1fr; }
-  }
-  @media (max-width: 820px) {
-    section { padding: 80px 0; }
-    .svc-grid { grid-template-columns: 1fr; }
-    .svc, .svc.big { grid-row: auto; min-height: 0; display: block; background: var(--ink); }
-    .svc img { position: static; height: 240px; }
-    .svc::after { display: none; }
-    .svc-body { padding: 24px; }
-    .svc-body h3 { font-size: 1.7rem; }
-    .steps { grid-template-columns: 1fr; }
-    .gallery { grid-template-columns: 1fr 1fr; grid-auto-rows: 160px; }
-    .foot { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 640px) {
-    .wrap { padding: 0 18px; }
-    .nav-right .btn, .phone { display: none; }
-    .hero { min-height: 0; padding: 56px 0 64px; }
-    .hero::before { background: linear-gradient(180deg, rgba(15,13,11,.78), rgba(15,13,11,.88)); }
-    .chips { gap: 8px; }
-    .chip img { height: 70px; }
-    .chip span { font-size: .8rem; padding: 8px 8px; line-height: 1.25; }
-    .hero .kicker { font-size: .68rem; letter-spacing: .12em; }
-    .chip span em { display: none; }
-    .why-grid { grid-template-columns: 1fr; gap: 26px; }
-    .card { padding: 24px 18px; }
-    .two { grid-template-columns: 1fr; gap: 0; }
-    .talk { flex-direction: column; align-items: flex-start; }
-    .mbar { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; background: #fff; border-top: 1px solid var(--line); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 24px rgba(0,0,0,.08); }
-    .mbar .btn { padding: 12px 6px; font-size: .92rem; }
-    footer { padding-bottom: 100px; }
-  }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
+.cards { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
+.kind { border:1px solid var(--line); border-radius:var(--r); overflow:hidden; display:flex; flex-direction:column; }
+.kind img { aspect-ratio:4/3; width:100%; object-fit:cover; }
+.kind div { padding:20px; display:flex; flex-direction:column; gap:8px; flex:1; } .kind p { color:var(--soft); flex:1; }
+.kind .btn { margin-top:6px; }
+.alt { background:var(--bg); }
+.feats { display:grid; grid-template-columns:repeat(4,1fr); gap:30px 28px; }
+.feat { border-top:3px solid var(--red); padding-top:14px; } .feat p { color:var(--soft); font-size:.95rem; margin-top:4px; }
+.opts { display:flex; flex-wrap:wrap; gap:9px; margin-top:18px; } .opts span { padding:8px 15px; border:1px solid var(--line); border-radius:99px; background:#fff; font-weight:500; font-size:.95rem; }
+.up { margin-top:52px; scroll-margin-top:110px; }
+.steps { display:grid; grid-template-columns:repeat(3,1fr); gap:28px; counter-reset:s; list-style:none; }
+.steps li::before { counter-increment:s; content:counter(s); display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:var(--red); color:#fff; font-weight:700; margin-bottom:12px; }
+.steps p { color:var(--soft); margin-top:4px; }
+.faq { max-width:820px; }
+.faq details { border-bottom:1px solid var(--line); } .faq summary { cursor:pointer; padding:18px 0; font-weight:600; font-size:1.05rem; } .faq p { color:var(--soft); padding:0 0 18px; }
+.cta { background:var(--red-d); color:#fff; text-align:center; padding:64px 0; } .cta p { margin:10px 0 22px; } .cta .btn { background:#fff; color:var(--red-d); border-color:#fff; } .cta .btn.line { background:transparent; color:#fff; } .cta .row { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+footer { background:var(--ink); color:#cfcac2; padding:44px 0; font-size:.95rem; } footer .wrap { display:flex; justify-content:space-between; gap:24px; flex-wrap:wrap; align-items:center; } footer img { height:110px; width:auto; }
+[id] { scroll-margin-top:100px; }
+.bar { display:none; }
+@media (max-width:1000px) {
+  .nav nav { display:none; }
+  .hero .wrap { grid-template-columns:minmax(0,1fr); grid-template-areas:"copy" "form" "pics"; }
+  .feats { grid-template-columns:1fr 1fr; } .gal { grid-template-columns:repeat(3,1fr); }
+}
+@media (max-width:640px) {
+  .wrap { padding:0 16px; } section { padding:56px 0; }
+  .nav { height:68px; } .nav .logo img { height:58px; } .nav .btn { display:none; }
+  .card,[id] { scroll-margin-top:80px; }
+  .hero { padding:22px 0 40px; } .hero .wrap { gap:18px; } .copy p { font-size:1rem; margin-top:8px; } .proof { margin-top:10px; font-size:.88rem; gap:4px 16px; }
+  .card { padding:20px 16px; } .two { grid-template-columns:1fr; gap:0; }
+  .gal { grid-template-columns:1fr 1fr; gap:8px; } .cards,.steps,.feats { grid-template-columns:1fr; } .feats { gap:20px; }
+  .lb { flex-wrap:wrap; } .lb .use { order:5; width:100%; }
+  .bar { position:fixed; left:0; right:0; bottom:0; z-index:30; display:grid; grid-template-columns:1fr 2fr; gap:8px; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); background:#fff; border-top:1px solid var(--line); transition:transform .2s; }
+  .bar.off { transform:translateY(110%); visibility:hidden; }
+  footer { padding-bottom:110px; }
+}
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; scroll-behavior:auto !important; } }
 </style>
 </head>
 <body>
+<header><div class="wrap nav">
+  <a class="logo" href="#top" aria-label="Carriage House ShedCrafters home"><img src="images/logo.png" width="480" height="447" alt="Carriage House ShedCrafters"></a>
+  <nav aria-label="Main"><a href="#work">Photos</a><a href="#services">Sheds</a><a href="#quality">How we build</a><a href="#faq">FAQ</a></nav>
+  <div class="right"><a class="tel" href="tel:8015807925">801-580-7925</a><a class="btn" href="#quote">Get a free quote</a></div>
+</div></header>
 
-<header>
-  <div class="wrap nav">
-    <a href="#" class="brand"><span class="serif">Carriage House</span><small>ShedCrafters · Utah</small></a>
-    <nav class="links">
-      <a href="#services">Sheds</a>
-      <a href="#options">Upgrades</a>
-      <a href="#work">Our Work</a>
-      <a href="#process">How It Works</a>
-      <a href="#faq">FAQ</a>
-    </nav>
-    <div class="nav-right">
-      <a class="phone" data-site="tel" href="tel:8015807925"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg><span data-site="phone">801-580-7925</span></a>
-      <a href="#quote" class="btn btn-copper">Get a Free Quote</a>
-      <button class="burger" id="burger" aria-label="Menu" aria-expanded="false"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<main id="top">
+  <div class="hero"><div class="wrap">
+    <div class="copy">
+      <h1>Custom sheds, built in your backyard.</h1>
+      <p>Built on-site along the Wasatch Front, from Park City to Grantsville. Tell us how to reach you and we'll get you a free quote.</p>
+      <ul class="proof"><li>Licensed & insured</li><li>Any size</li><li>Talk to the owners</li></ul>
     </div>
-  </div>
-  <nav class="drawer" id="drawer">
-    <a href="#services">Sheds</a>
-    <a href="#options">Upgrades</a>
-    <a href="#work">Our Work</a>
-    <a href="#process">How It Works</a>
-    <a href="#faq">FAQ</a>
-    <a href="#quote" class="btn btn-copper">Get a Free Quote</a>
-  </nav>
-</header>
-
-<main>
-  <!-- HERO -->
-  <section class="hero">
-    <div class="hero-bg" role="img" aria-label="Red and white custom shed with double doors and a ramp"></div>
-    <div class="wrap">
-      <div class="hero-inner">
-        <span class="kicker">Storage Sheds · Workshops · Backyard Offices</span>
-        <h1>Custom sheds, built in your backyard.</h1>
-        <p>Standard sizes or fully custom, built craftsman-style to last. Every shed is built on-site along the Wasatch Front, by owners who answer their own phone.</p>
-
-        <div class="picker">
-          <div class="picker-label">What kind of shed? Start your free quote:</div>
-          <div class="chips">
-            <button class="chip" data-start="Storage Shed"><img src="images/project-5.jpg" alt=""><span>Storage Shed <em>→</em></span></button>
-            <button class="chip" data-start="Workshop"><img src="images/project-6.jpg" alt=""><span>Workshop <em>→</em></span></button>
-            <button class="chip" data-start="Office / Studio"><img src="images/project-7.jpg" alt=""><span>Office or Studio <em>→</em></span></button>
+    <div class="formcol"><div class="card" id="quote">
+      <form id="qf" novalidate>
+        <h2>Get a free quote</h2>
+        <p class="sub">Just your name and number. Takes 15 seconds.</p>
+        <div class="pick" id="pick"><img alt=""><span>You like this one</span><button type="button" id="unpick">Remove</button></div>
+        <div class="f"><label for="f-name">Your name</label><input id="f-name" name="name" autocomplete="name" aria-describedby="e-name"><small class="msg" id="e-name" role="alert"></small></div>
+        <div class="f"><label for="f-phone">Phone number</label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="801-555-0123" aria-describedby="e-phone"><small class="msg" id="e-phone" role="alert"></small></div>
+        <fieldset><legend>What do you need? <span class="opt">(optional)</span></legend><div class="types">
+          <label><input type="radio" name="project" value="Storage Shed"><span>Storage shed</span></label>
+          <label><input type="radio" name="project" value="Workshop"><span>Workshop</span></label>
+          <label><input type="radio" name="project" value="Office / Studio"><span>Office / studio</span></label>
+          <label><input type="radio" name="project" value="Something else"><span>Something else</span></label>
+        </div></fieldset>
+        <details class="more" id="more"><summary>Add size, email or notes <span class="opt">(optional)</span></summary><div class="in">
+          <div class="two">
+            <div class="f"><label for="f-size">Size</label><select id="f-size" name="size"><option value="">Not sure yet</option><option>Small (up to 8x10)</option><option>Medium (up to 10x16)</option><option>Large (over 10x16)</option></select></div>
+            <div class="f"><label for="f-time">When</label><select id="f-time" name="timeline"><option value="">Not sure yet</option><option>As soon as possible</option><option>In 1-3 months</option><option>In 3-6 months</option><option>Just getting prices</option></select></div>
           </div>
-          <div class="hero-call">Prefer to talk? Call or text <a data-site="tel" href="tel:8015807925"><span data-site="phone">801-580-7925</span></a></div>
-        </div>
+          <div class="f"><label for="f-email">Email</label><input id="f-email" name="email" type="email" inputmode="email" autocomplete="email" aria-describedby="e-email"><small class="msg" id="e-email" role="alert"></small></div>
+          <div class="f"><label for="f-city">City</label><input id="f-city" name="city" autocomplete="address-level2"></div>
+          <div class="f"><label for="f-msg">Notes</label><textarea id="f-msg" name="message" placeholder="Colors, upgrades, what you want to store…"></textarea></div>
+        </div></details>
+        <div class="hp" aria-hidden="true"><label>Leave blank <input name="hp_extra" tabindex="-1" autocomplete="off"></label></div>
+        <p class="fail" id="fail" role="alert">Sorry, that didn't go through. Please try again, or call or text <a href="tel:8015807925">801-580-7925</a>.</p>
+        <button class="btn submit" type="submit">Get my free quote</button>
+        <p class="fine">No spam. Bryce or Scott will call or text you within one business day.</p>
+      </form>
+      <div class="thanks" id="thanks" hidden tabindex="-1"><div class="tick" aria-hidden="true">✓</div><h2>Thanks! We'll reach out soon.</h2><p>We got your request. Bryce or Scott will call or text you within one business day.</p><p>Need us sooner? <a href="tel:8015807925">801-580-7925</a></p></div>
+    </div></div>
+    <div class="pics"><img class="big" src="images/gallery/shed-03.jpg" alt="Red shed with black double doors and ramp"><img src="images/gallery/thumbs/shed-24.jpg" alt="Gray shed with dormer windows and dark doors"><img src="images/gallery/thumbs/shed-08.jpg" alt="Green shed with blue doors"></div>
+  </div></div>
 
-        <div class="proof">
-          <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Licensed & insured</span>
-          <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-6 8-12a8 8 0 0 0-16 0c0 6 8 12 8 12z"/><circle cx="12" cy="10" r="3"/></svg>Park City to Grantsville</span>
-          <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Owner-built</span>
-        </div>
-      </div>
+  <section id="work"><div class="wrap">
+    <div class="head"><h2>Recent local projects</h2><p class="lead">See one you like? Tap it, then ask for a quote on something similar.</p></div>
+    <div class="gal" id="gal">
+        <button type="button" class="ph" data-i="0" data-n="3"><img src="images/gallery/thumbs/shed-03.jpg" alt="Red shed with black double doors and ramp" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="1" data-n="24"><img src="images/gallery/thumbs/shed-24.jpg" alt="Gray shed with dormer windows and dark doors" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="2" data-n="15"><img src="images/gallery/thumbs/shed-15.jpg" alt="Poolside shed with covered patio" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="3" data-n="7"><img src="images/gallery/thumbs/shed-07.jpg" alt="Yellow backyard building with French doors" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="4" data-n="8"><img src="images/gallery/thumbs/shed-08.jpg" alt="Green shed with blue doors" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="5" data-n="12"><img src="images/gallery/thumbs/shed-12.jpg" alt="Tan backyard building with covered patio" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="6" data-n="9"><img src="images/gallery/thumbs/shed-09.jpg" alt="Gray shed with ramp in a garden" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="7" data-n="26"><img src="images/gallery/thumbs/shed-26.jpg" alt="Navy shed with white double doors" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="8" data-n="32"><img src="images/gallery/thumbs/shed-32.jpg" alt="Tan shed with transom windows and ramp" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="9" data-n="2"><img src="images/gallery/thumbs/shed-02.jpg" alt="White pool house shed with black roof" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="10" data-n="6"><img src="images/gallery/thumbs/shed-06.jpg" alt="Blue shed with double doors and ramp" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="11" data-n="36"><img src="images/gallery/thumbs/shed-36.jpg" alt="Gray shed with dark transom door and flower boxes" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="12" data-n="1"><img src="images/gallery/thumbs/shed-01.jpg" alt="Glass-walled cedar garden building" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="13" data-n="4"><img src="images/gallery/thumbs/shed-04.jpg" alt="Tan backyard building with covered porch" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="14" data-n="5"><img src="images/gallery/thumbs/shed-05.jpg" alt="Red shed with white trim and flower boxes" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="15" data-n="10"><img src="images/gallery/thumbs/shed-10.jpg" alt="Tan cabin-style shed with porch" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="16" data-n="11"><img src="images/gallery/thumbs/shed-11.jpg" alt="Shed beside a large tree in a backyard" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="17" data-n="13"><img src="images/gallery/thumbs/shed-13.jpg" alt="Shed with covered front patio" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="18" data-n="14"><img src="images/gallery/thumbs/shed-14.jpg" alt="Tall tan shed with garage door" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="19" data-n="16"><img src="images/gallery/thumbs/shed-16.jpg" alt="Green shed with two sets of double doors" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="20" data-n="17"><img src="images/gallery/thumbs/shed-17.jpg" alt="Shed interior with loft and workbench" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="21" data-n="18"><img src="images/gallery/thumbs/shed-18.jpg" alt="Carriage House show display shed" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="22" data-n="19"><img src="images/gallery/thumbs/shed-19.jpg" alt="Modern slant-roof shed on a lawn" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="23" data-n="20"><img src="images/gallery/thumbs/shed-20.jpg" alt="Light green backyard office with French doors" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="24" data-n="21"><img src="images/gallery/thumbs/shed-21.jpg" alt="White pool house with serving window" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="25" data-n="22"><img src="images/gallery/thumbs/shed-22.jpg" alt="Large tan shed with side windows" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="26" data-n="23"><img src="images/gallery/thumbs/shed-23.jpg" alt="Gray-blue shed with ramp in the trees" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="27" data-n="25"><img src="images/gallery/thumbs/shed-25.jpg" alt="Tan shed with white trim and ramp" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="28" data-n="27"><img src="images/gallery/thumbs/shed-27.jpg" alt="Large gray-green shed with two entrances" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="29" data-n="28"><img src="images/gallery/thumbs/shed-28.jpg" alt="Tan gable shed with double doors" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="30" data-n="29"><img src="images/gallery/thumbs/shed-29.jpg" alt="Small tan garden shed with single door" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="31" data-n="30"><img src="images/gallery/thumbs/shed-30.jpg" alt="Red shed with black doors and flower boxes" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="32" data-n="31"><img src="images/gallery/thumbs/shed-31.jpg" alt="Slant-roof shed with double doors" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="33" data-n="33"><img src="images/gallery/thumbs/shed-33.jpg" alt="Compact gable shed beside a house" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="34" data-n="34"><img src="images/gallery/thumbs/shed-34.jpg" alt="White garden shed with dark door" loading="lazy" decoding="async"></button>
+        <button type="button" class="ph" data-i="35" data-n="35"><img src="images/gallery/thumbs/shed-35.jpg" alt="Long tan shed with ramp" loading="lazy" decoding="async"></button>
     </div>
-  </section>
+  </div></section>
 
-  <!-- WHY -->
-  <section class="why">
-    <div class="wrap why-grid">
-      <div class="why-item">
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg>
-        <h3>One builder, start to finish</h3>
-        <p>You deal with one local crew for the whole project.</p>
-      </div>
-      <div class="why-item">
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>
-        <h3>Plumb, level & square</h3>
-        <p>Craftsman-style sheds made to last, not a kit from a big-box store.</p>
-      </div>
-      <div class="why-item">
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 9V5a3 3 0 0 0-6 0v4"/><rect x="3" y="9" width="18" height="12" rx="2"/></svg>
-        <h3>Clear, written quotes</h3>
-        <p>Free on-site visit, then an itemized price, so you know exactly what you're paying for.</p>
-      </div>
-      <div class="why-item">
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>
-        <h3>Talk to the owners</h3>
-        <p>Bryce and Scott handle your project personally, from first call to final walkthrough.</p>
-      </div>
+  <section id="services" class="alt"><div class="wrap">
+    <div class="head"><h2>The right shed for your yard</h2><p class="lead">All standard sizes, plus larger and fully custom sheds.</p></div>
+    <div class="cards">
+      <article class="kind" style="background:#fff"><img src="images/gallery/thumbs/shed-05.jpg" alt="Red shed with white trim and flower boxes" loading="lazy"><div><h3>Storage sheds</h3><p>Room for tools, bikes, mowers and everything crowding the garage. From $2,190 installed.</p><a class="btn line" href="#quote" data-project="Storage Shed">Quote a storage shed</a></div></article>
+      <article class="kind" style="background:#fff"><img src="images/gallery/thumbs/shed-06.jpg" alt="Blue shed with double doors and ramp" loading="lazy"><div><h3>Workshops</h3><p>Bigger sheds with wide doors, ramps and workbenches for real projects.</p><a class="btn line" href="#quote" data-project="Workshop">Quote a workshop</a></div></article>
+      <article class="kind" style="background:#fff"><img src="images/gallery/shed-07.jpg" alt="Yellow backyard building with French doors" loading="lazy"><div><h3>Offices & she-sheds</h3><p>A quiet backyard space for work, hobbies or getting away.</p><a class="btn line" href="#quote" data-project="Office / Studio">Quote an office shed</a></div></article>
     </div>
-  </section>
+  </div></section>
 
-  <!-- SERVICES -->
-  <section id="services">
-    <div class="wrap">
-      <div class="head">
-        <span class="kicker">What We Build</span>
-        <h2>The right shed for your yard.</h2>
-        <p class="lead">All standard sizes, plus larger and fully custom sheds. Every one is designed around what you need and built on-site.</p>
-      </div>
-      <div class="svc-grid">
-        <article class="svc big">
-          <img src="images/project-5.jpg" alt="Red storage shed with white trim and double doors" loading="lazy">
-          <div class="svc-body">
-            <h3>Storage Sheds</h3>
-            <p>Room for tools, bikes, mowers and everything crowding the garage. Standard sheds from $2,190 installed.</p>
-            <div class="tags"><span>Standard & custom sizes</span><span>Built on-site</span><span>Colors to match your home</span><span>Lofts & workbenches</span></div>
-            <a href="#quote" class="btn btn-copper" data-start="Storage Shed">Get a storage shed quote</a>
-          </div>
-        </article>
-        <article class="svc">
-          <img src="images/project-6.jpg" alt="Blue workshop shed with double doors and a ramp" loading="lazy">
-          <div class="svc-body">
-            <h3>Workshops</h3>
-            <p>Bigger sheds with wide doors, ramps and workbenches for real projects.</p>
-            <a href="#quote" class="btn btn-copper" data-start="Workshop">Get a workshop quote</a>
-          </div>
-        </article>
-        <article class="svc">
-          <img src="images/project-7.jpg" alt="Yellow backyard building with French doors and shutters" loading="lazy">
-          <div class="svc-body">
-            <h3>Offices & She-Sheds</h3>
-            <p>A quiet backyard space for work, hobbies or getting away, with windows and French doors.</p>
-            <a href="#quote" class="btn btn-copper" data-start="Office / Studio">Get an office shed quote</a>
-          </div>
-        </article>
-      </div>
-    </div>
-  </section>
+  <section id="quality"><div class="wrap">
+    <div class="head"><h2>Built to last, not a kit</h2><p class="lead">Every shed is beautiful, plumb, level and square.</p></div>
+    <div class="feats"><div class="feat"><h3>Solid block footings</h3><p>We level your shed on solid cement blocks so the base stays off the ground, away from rot and insects.</p></div><div class="feat"><h3>2×6 floor joists</h3><p>Joists 16 inches apart under 3/4-inch plywood. Most shed companies use 2×4s.</p></div><div class="feat"><h3>2×4 framed walls</h3><p>Every wall is framed with top-choice 2×4 studs.</p></div><div class="feat"><h3>30-year shingles</h3><p>Architectural shingles in your choice of five popular colors.</p></div><div class="feat"><h3>LP SmartSide walls</h3><p>Exterior-grade, pre-primed panels treated to resist water.</p></div><div class="feat"><h3>PVC trim</h3><p>Low-maintenance white trim, because trim boards are the first thing to wear out.</p></div><div class="feat"><h3>Locking doors</h3><p>A locking tee handle, with keys.</p></div><div class="feat"><h3>Vents & overhangs</h3><p>Gable vents on every shed and a 4-inch roof overhang to keep it dry.</p></div></div>
+    <div class="up" id="options"><h2>Make it yours</h2><p class="lead">Ask about any of these in your quote.</p><div class="opts"><span>Extra doors</span><span>Transom windows</span><span>Additional windows</span><span>Flower boxes</span><span>Shutters</span><span>Dormer roof</span><span>Storage loft</span><span>Workbench</span><span>Heavy-duty ramp</span><span>Custom painting</span><span>Old shed demo & haul-away</span></div></div>
+  </div></section>
 
-  <!-- UPGRADES -->
-  <section id="options" class="why">
-    <div class="wrap">
-      <div class="head" style="margin-bottom:28px">
-        <span class="kicker">Upgrades</span>
-        <h2>Make it yours.</h2>
-        <p class="lead">Popular ways to customize your shed. Ask about any of them in your quote.</p>
-      </div>
-      <div class="opts"><span>Extra single or double doors</span><span>Transom window doors</span><span>Additional windows</span><span>Flower boxes</span><span>Shutters</span><span>Custom dormer roof</span><span>Storage loft</span><span>Workbench</span><span>Heavy-duty ramp</span><span>Custom painting</span><span>Old shed demo & haul-away</span></div>
-    </div>
-  </section>
+  <section id="process" class="alt"><div class="wrap">
+    <div class="head"><h2>How it works</h2></div>
+    <ol class="steps"><li><h3>Send your name and number</h3><p>Use the form, or just call or text us.</p></li><li><h3>Free visit and written quote</h3><p>We look at your yard, go over options and send a clear price.</p></li><li><h3>We build it in your yard</h3><p>Our crew builds on-site, cleans up and walks you through it.</p></li></ol>
+  </div></section>
 
-  <!-- PROCESS -->
-  <section class="dark" id="process">
-    <div class="wrap">
-      <div class="head">
-        <span class="kicker">How It Works</span>
-        <h2>From first call to finished shed.</h2>
-        <p class="lead">A simple process with one point of contact the whole way.</p>
-      </div>
-      <div class="steps">
-        <div class="step"><div class="n">01</div><h3>Tell us what you want</h3><p>Answer 4 quick questions online, or just call or text. It takes about 30 seconds.</p></div>
-        <div class="step"><div class="n">02</div><h3>Free on-site visit & quote</h3><p>We look at your yard, walk through options and send a clear, written quote.</p></div>
-        <div class="step"><div class="n">03</div><h3>We build it</h3><p>Our crew builds on-site, cleans up and walks you through the finished project.</p></div>
-      </div>
-    </div>
-  </section>
+  <section id="faq"><div class="wrap"><div class="head"><h2>Questions</h2></div><div class="faq"><details><summary>How much does a shed cost?</summary><p>Standard sheds start at $2,190 installed. The final price depends on size, doors, windows and upgrades. We'll visit for free and send a written, itemized quote.</p></details><details><summary>What sizes do you build?</summary><p>All standard sizes, plus larger and fully custom sheds. Tell us what you need to fit and we'll help you pick.</p></details><details><summary>Do you build on-site?</summary><p>Yes. Every shed is built on-site in your yard.</p></details><details><summary>How long does it take?</summary><p>It depends on the size, the foundation and the weather. We'll give you a timeline with your quote.</p></details><details><summary>Can you remove my old shed?</summary><p>Yes. We can demo and haul away your old shed. Just mention it in your request.</p></details><details><summary>Do you handle electrical and permits?</summary><p>Yes. We coordinate any electrical work and permits your project needs.</p></details><details><summary>What areas do you serve?</summary><p>We build along the Wasatch Front, and from Park City to Grantsville.</p></details></div></div></section>
 
-  <!-- WORK -->
-  <section id="work">
-    <div class="wrap">
-      <div class="head">
-        <span class="kicker">Our Work</span>
-        <h2>Recent local projects.</h2>
-        <p class="lead">A few of the sheds and backyard buildings we've built.</p>
-      </div>
-      <div class="gallery">
-        <img src="images/project-1.jpg" alt="Backyard building by Carriage House ShedCrafters" loading="lazy">
-        <img src="images/project-2.jpg" alt="Backyard building by Carriage House ShedCrafters" loading="lazy">
-        <img src="images/project-3.jpg" alt="Backyard building by Carriage House ShedCrafters" loading="lazy">
-        <img src="images/project-4.jpg" alt="Backyard building by Carriage House ShedCrafters" loading="lazy">
-        <img src="images/project-5.jpg" alt="Backyard building by Carriage House ShedCrafters" loading="lazy">
-        <img src="images/project-6.jpg" alt="Backyard building by Carriage House ShedCrafters" loading="lazy">
-        <img src="images/project-7.jpg" alt="Backyard building by Carriage House ShedCrafters" loading="lazy">
-        <img src="images/project-8.jpg" alt="Backyard building by Carriage House ShedCrafters" loading="lazy">
-      </div>
-    </div>
-  </section>
-
-  <!-- QUOTE -->
-  <section class="quote" id="quote">
-    <div class="wrap quote-grid">
-      <div>
-        <span class="kicker">Free Quote</span>
-        <h2 style="margin:12px 0 14px">Get your free quote in 30 seconds.</h2>
-        <p class="lead">No obligation and no pressure. Answer a few quick questions and we'll take it from there.</p>
-        <ul class="next">
-          <li><span class="dot">1</span><div><b>We'll reach out within 1 business day</b><span class="d">Bryce or Scott will call or text you personally.</span></div></li>
-          <li><span class="dot">2</span><div><b>Free on-site visit</b><span class="d">We look at your yard and talk through sizes and options.</span></div></li>
-          <li><span class="dot">3</span><div><b>Written quote</b><span class="d">A clear, itemized price. No surprises.</span></div></li>
-        </ul>
-        <div class="talk">
-          <div><small>Rather talk now?</small><div class="serif" data-site="phone">801-580-7925</div></div>
-          <div class="talk-btns"><a data-site="tel" href="tel:8015807925" class="btn btn-copper">Call</a><a data-site="sms" href="sms:8015807925" class="btn btn-line">Text</a></div>
-        </div>
-      </div>
-
-      <div class="card" aria-live="polite">
-        <div class="card-top"><h3>Your free quote</h3><span id="q-count">Step 1 of 4</span></div>
-        <div class="bar"><i id="q-bar"></i></div>
-
-        <form id="qf" novalidate>
-          <div class="q-step on" data-step="1">
-            <div class="q">What kind of shed do you need?</div>
-            <div class="tiles">
-              <button type="button" class="tile" data-k="project" data-v="Storage Shed"><img src="images/project-5.jpg" alt=""><b>Storage Shed</b><small>Tools, bikes, mowers</small></button>
-              <button type="button" class="tile" data-k="project" data-v="Workshop"><img src="images/project-6.jpg" alt=""><b>Workshop</b><small>Room to work</small></button>
-              <button type="button" class="tile" data-k="project" data-v="Office / Studio"><img src="images/project-7.jpg" alt=""><b>Office or Studio</b><small>Backyard retreat</small></button>
-              <button type="button" class="tile" data-k="project" data-v="Not sure yet"><div class="ph"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><b>Not sure yet</b><small>Let's talk it through</small></button>
-            </div>
-          </div>
-
-          <div class="q-step" data-step="2">
-            <div class="q" id="q2">About how big?</div>
-            <div class="rows" id="q2-rows"></div>
-            <button type="button" class="back" data-back>← Back</button>
-          </div>
-
-          <div class="q-step" data-step="3">
-            <div class="q">When would you like to start?</div>
-            <div class="rows">
-              <button type="button" class="row" data-k="timeline" data-v="As soon as possible">As soon as possible</button>
-              <button type="button" class="row" data-k="timeline" data-v="In 1–3 months">In 1–3 months</button>
-              <button type="button" class="row" data-k="timeline" data-v="In 3–6 months">In 3–6 months</button>
-              <button type="button" class="row" data-k="timeline" data-v="Just getting prices">Just getting prices</button>
-            </div>
-            <button type="button" class="back" data-back>← Back</button>
-          </div>
-
-          <div class="q-step" data-step="4">
-            <div class="q">Last step: how can we reach you?</div>
-            <div class="two">
-              <div class="f"><label for="f-name">Full name</label><input id="f-name" name="name" autocomplete="name" placeholder="First and last name" aria-describedby="e-name"><small class="msg" id="e-name"></small></div>
-              <div class="f"><label for="f-phone">Phone number</label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="801-555-0123" aria-describedby="e-phone"><small class="msg" id="e-phone"></small></div>
-            </div>
-            <div class="f"><label for="f-email">Email <span>(optional)</span></label><input id="f-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" aria-describedby="e-email"><small class="msg" id="e-email"></small></div>
-            <div class="f"><label for="f-city">City <span>(optional)</span></label><input id="f-city" name="city" autocomplete="address-level2"></div>
-            <div class="f"><label for="f-msg">Anything we should know? <span>(optional)</span></label><textarea id="f-msg" name="message" placeholder="Size, colors, upgrades, photos you can text us…"></textarea></div>
-            <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Leave blank <input name="website" tabindex="-1" autocomplete="off"></label></div>
-            <button type="submit" class="btn btn-copper submit">Get My Free Quote</button>
-            <p class="fine">No spam. We only use your info to contact you about your project.</p>
-            <button type="button" class="back" data-back>← Back</button>
-          </div>
-
-          <div class="q-step done" data-step="5">
-            <div class="ok"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-            <h3>Thanks! We'll reach out soon.</h3>
-            <p>We got your request. Bryce or Scott will call or text you within one business day. Need us sooner? Call <a data-site="tel" href="tel:8015807925" style="color:var(--copper);font-weight:600"><span data-site="phone">801-580-7925</span></a>.</p>
-          </div>
-
-          <div class="q-step done" data-step="6">
-            <h3>Sorry, that didn't go through</h3>
-            <p>Please try again, or call or text us at <a data-site="tel" href="tel:8015807925" style="color:var(--copper);font-weight:600"><span data-site="phone">801-580-7925</span></a>.</p>
-            <button type="button" class="btn btn-copper" data-back-to="4" style="margin-top:16px">Try again</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </section>
-
-  <!-- FAQ -->
-  <section id="faq">
-    <div class="wrap faq-grid">
-      <div class="head" style="margin:0">
-        <span class="kicker">FAQ</span>
-        <h2>Questions, answered.</h2>
-        <p class="lead">Don't see yours? Call or text <a data-site="tel" href="tel:8015807925" style="color:var(--copper);font-weight:600"><span data-site="phone">801-580-7925</span></a>.</p>
-      </div>
-      <div>
-        <details><summary>How much does a shed cost?</summary><p>Standard sheds start at $2,190 installed. The final price depends on size, doors, windows and upgrades. After a free on-site visit we send a written, itemized quote.</p></details>
-        <details><summary>What sizes do you build?</summary><p>All standard sizes, plus larger and fully custom sheds. Tell us what you need to fit and we'll help you pick.</p></details>
-        <details><summary>Do you build on-site?</summary><p>Yes. Every shed is built on-site in your yard.</p></details>
-        <details><summary>How long does a build take?</summary><p>It depends on the size, the foundation and the weather. We'll give you a timeline with your quote.</p></details>
-        <details><summary>Can you remove my old shed?</summary><p>Yes. We can demo and haul away your old shed. Just mention it when you ask for a quote.</p></details>
-        <details><summary>Do you handle electrical and permits?</summary><p>Yes. We coordinate any electrical work and permits your project needs, so you don't have to manage separate contractors.</p></details>
-        <details><summary>What areas do you serve?</summary><p>We build on-site along the Wasatch Front, and from Park City to Grantsville.</p></details>
-      </div>
-    </div>
-  </section>
-
-  <!-- CTA -->
-  <section class="cta">
-    <img src="images/project-8.jpg" alt="" loading="lazy">
-    <div class="wrap">
-      <h2>Let's build your shed.</h2>
-      <p>Free on-site consultation and written quote. Talk directly with the owners.</p>
-      <div class="btns">
-        <a href="#quote" class="btn btn-copper">Get a Free Quote</a>
-        <a data-site="tel" href="tel:8015807925" class="btn btn-glass">Call <span data-site="phone">801-580-7925</span></a>
-      </div>
-    </div>
-  </section>
+  <div class="cta"><div class="wrap"><h2>Ready for your shed?</h2><p>Free visit and written quote. Talk directly with the owners.</p><div class="row"><a class="btn" href="#quote">Get a free quote</a><a class="btn line" href="tel:8015807925">Call 801-580-7925</a></div></div></div>
 </main>
 
-<footer>
-  <div class="wrap">
-    <div class="foot">
-      <div>
-        <div class="brand"><span class="serif">Carriage House</span><small>ShedCrafters · Utah</small></div>
-        <p>Custom storage sheds, workshops and backyard offices, built on-site along the Wasatch Front.</p>
-      </div>
-      <div>
-        <h4>Contact</h4>
-        <nav>
-          <a data-site="tel" href="tel:8015807925"><span data-site="phone">801-580-7925</span></a>
-          <a data-site="mail" href="mailto:carriagehousesheds@gmail.com"><span data-site="email">carriagehousesheds@gmail.com</span></a>
-          <span>8842 S 630 E, Sandy, UT 84070</span>
-        </nav>
-      </div>
-      <div>
-        <h4>Services</h4>
-        <nav><a href="#services">Storage Sheds</a><a href="#services">Workshops</a><a href="#services">Offices & She-Sheds</a><a href="#options">Upgrades</a><a href="#quote">Free Quote</a></nav>
-      </div>
-    </div>
-    <div class="legal"><span>© <span id="yr"></span> Carriage House ShedCrafters. Licensed & insured.</span></div>
-  </div>
-</footer>
+<footer><div class="wrap"><img src="images/logo.png" width="480" height="447" alt="Carriage House ShedCrafters" loading="lazy"><div><a href="tel:8015807925">801-580-7925</a><br><a href="mailto:carriagehousesheds@gmail.com">carriagehousesheds@gmail.com</a><br>8842 South 630 East, Sandy, Utah 84070</div><div>© <span id="yr"></span> Carriage House ShedCrafters<br>Licensed & insured</div></div></footer>
 
-<div class="mbar">
-  <a data-site="tel" href="tel:8015807925" class="btn btn-line">Call</a>
-  <a data-site="sms" href="sms:8015807925" class="btn btn-line">Text</a>
-  <a href="#quote" class="btn btn-copper">Free Quote</a>
-</div>
+<div class="bar" id="bar"><a class="btn line" href="tel:8015807925">Call</a><a class="btn" href="#quote">Free quote</a></div>
+
+<dialog id="lb" aria-label="Photo"><img id="lb-img" alt=""><button class="x" type="button" id="lb-x" aria-label="Close">×</button><div class="lb"><button type="button" class="btn line" id="lb-p" aria-label="Previous photo">‹</button><span class="cnt" id="lb-c"></span><button type="button" class="btn line" id="lb-n" aria-label="Next photo">›</button><button type="button" class="btn use" id="lb-use">Get a quote like this</button></div></dialog>
 
 <script>
-  // ===== EDIT BUSINESS INFO HERE =====
-  const SITE = {
-    phone: "801-580-7925",
-    email: "carriagehousesheds@gmail.com",
-    // Web app address of the Google script that emails leads (code in lead-email/Code.gs).
-    formEndpoint: "https://script.google.com/macros/s/AKfycbw-4zlg6ZHwHA8eZeeU_cqrNVsl4cqQ7w8GZdo4YJmuK3OAlLvn5GoLt0zzKTw6jkLP/exec"
-  };
+  // Web app address of the Google script that emails leads (code in lead-email/Code.gs).
+  const ENDPOINT = "https://script.google.com/macros/s/AKfycbw-4zlg6ZHwHA8eZeeU_cqrNVsl4cqQ7w8GZdo4YJmuK3OAlLvn5GoLt0zzKTw6jkLP/exec";
+  const $ = id => document.getElementById(id), form = $("qf"), quote = $("quote");
+  $("yr").textContent = new Date().getFullYear();
 
-  const digits = SITE.phone.replace(/\D/g, "");
-  const $$ = s => document.querySelectorAll(s);
-  $$('[data-site="phone"]').forEach(el => el.textContent = SITE.phone);
-  $$('[data-site="tel"]').forEach(el => el.href = "tel:" + digits);
-  $$('[data-site="sms"]').forEach(el => el.href = "sms:" + digits);
-  $$('[data-site="email"]').forEach(el => el.textContent = SITE.email);
-  $$('[data-site="mail"]').forEach(el => el.href = "mailto:" + SITE.email);
-  document.getElementById("yr").textContent = new Date().getFullYear();
-
-  // Mobile menu
-  const burger = document.getElementById("burger"), drawer = document.getElementById("drawer");
-  burger.addEventListener("click", () => burger.setAttribute("aria-expanded", drawer.classList.toggle("open")));
-  drawer.querySelectorAll("a").forEach(a => a.addEventListener("click", () => { drawer.classList.remove("open"); burger.setAttribute("aria-expanded", false); }));
-
-  // ===== Quote wizard =====
-  const SIZES = ["Small (up to 8×10)", "Medium (up to 10×16)", "Large (over 10×16)", "Not sure yet"];
-  const STEP2 = {
-    "Storage Shed": ["About how big?", SIZES],
-    "Workshop": ["About how big?", SIZES],
-    "Office / Studio": ["About how big?", SIZES],
-    "Not sure yet": ["What will you use it for?", ["Storage", "Workshop or hobbies", "Office or studio", "A mix of things"]]
-  };
-  const form = document.getElementById("qf");
-  const data = {};
-  let step = 1;
-
-  function show(n) {
-    step = n;
-    form.querySelectorAll(".q-step").forEach(s => s.classList.toggle("on", +s.dataset.step === n));
-    document.getElementById("q-bar").style.width = Math.min(n, 4) * 25 + "%";
-    document.getElementById("q-count").textContent = n <= 4 ? `Step ${n} of 4` : n === 5 ? "Done" : "";
-    if (n === 4 && matchMedia("(min-width: 641px)").matches) setTimeout(() => form.name.focus({ preventScroll: true }), 60);
+  // Every quote button lands on the form itself
+  function goToForm() {
+    quote.scrollIntoView({ block: "start" });
+    if (!form.hidden && matchMedia("(min-width: 1001px)").matches) form.elements.name.focus({ preventScroll: true });
   }
-
-  function pick(k, v) {
-    if (k === "project" && data.project !== v) delete data.type;
-    data[k] = v;
-    form.querySelectorAll(`[data-k="${k}"]`).forEach(b => b.classList.toggle("sel", b.dataset.v === v));
-    if (k === "project") {
-      const [title, opts] = STEP2[v];
-      document.getElementById("q2").textContent = title;
-      document.getElementById("q2-rows").innerHTML = opts.map(o => `<button type="button" class="row" data-k="type" data-v="${o}">${o}</button>`).join("");
-      show(2);
-    } else if (k === "type") show(3);
-    else if (k === "timeline") show(4);
-  }
-
-  form.addEventListener("click", e => {
-    const b = e.target.closest("[data-k]");
-    if (b) return pick(b.dataset.k, b.dataset.v);
-    if (e.target.closest("[data-back]")) show(step - 1);
-    if (e.target.closest("[data-back-to]")) show(4);
-  });
-
-  // Hero chips and service buttons start the quote with the project already chosen
-  $$("[data-start]").forEach(b => b.addEventListener("click", e => {
+  function setProject(v) { const r = [...form.elements.project].find(x => x.value === v); if (r) r.checked = true; }
+  document.querySelectorAll('a[href="#quote"]').forEach(a => a.addEventListener("click", e => {
     e.preventDefault();
-    pick("project", b.dataset.start);
-    document.getElementById("quote").scrollIntoView({ behavior: "smooth" });
+    if (a.dataset.project) setProject(a.dataset.project);
+    goToForm();
   }));
+  setProject(new URLSearchParams(location.search).get("project"));
+  new IntersectionObserver(es => $("bar").classList.toggle("off", es[0].isIntersecting), { threshold: 0.08 }).observe(quote);
 
-  // A link like /?project=Workshop opens the quote with that choice made
-  const params = new URLSearchParams(location.search);
-  if (STEP2[params.get("project")]) pick("project", params.get("project"));
+  // Photo viewer
+  const photos = [...document.querySelectorAll(".ph")], lb = $("lb");
+  let cur = 0, liked = "";
+  function showPhoto(i) {
+    cur = (i + photos.length) % photos.length;
+    const n = photos[cur].dataset.n.padStart(2, "0");
+    $("lb-img").src = `images/gallery/shed-${n}.jpg`;
+    $("lb-img").alt = photos[cur].firstElementChild.alt;
+    $("lb-c").textContent = `${cur + 1} of ${photos.length}`;
+  }
+  photos.forEach((b, i) => b.addEventListener("click", () => { showPhoto(i); lb.showModal(); }));
+  $("lb-p").onclick = () => showPhoto(cur - 1);
+  $("lb-n").onclick = () => showPhoto(cur + 1);
+  $("lb-x").onclick = () => lb.close();
+  lb.addEventListener("click", e => { if (e.target === lb) lb.close(); });
+  lb.addEventListener("keydown", e => { if (e.key === "ArrowLeft") showPhoto(cur - 1); if (e.key === "ArrowRight") showPhoto(cur + 1); });
+  $("lb-use").onclick = () => {
+    const b = photos[cur];
+    liked = `Likes photo ${cur + 1}: ${b.firstElementChild.alt}`;
+    $("pick").querySelector("img").src = b.firstElementChild.src;
+    $("pick").classList.add("on");
+    lb.close();
+    goToForm();
+  };
+  $("unpick").onclick = () => { liked = ""; $("pick").classList.remove("on"); };
 
   form.addEventListener("submit", async e => {
     e.preventDefault();
-    const name = form.name.value.trim(), phone = form.phone.value.trim();
-    const email = form.email.value.trim();
+    const el = form.elements, val = k => el[k].value.trim();
+    const name = val("name"), phone = val("phone"), email = val("email");
     const errors = {
       name: name ? "" : "Please enter your name.",
       phone: /^1?\d{10}$/.test(phone.replace(/\D/g, "")) ? "" : "Please enter a 10-digit phone number.",
       email: !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "" : "Please check your email address."
     };
     for (const k in errors) {
-      form[k].classList.toggle("err", !!errors[k]);
-      document.getElementById("e-" + k).textContent = errors[k];
+      el[k].classList.toggle("err", !!errors[k]);
+      el[k].setAttribute("aria-invalid", !!errors[k]);
+      $("e-" + k).textContent = errors[k];
     }
     const bad = Object.keys(errors).find(k => errors[k]);
-    if (bad) return form[bad].focus();
+    if (bad) { if (bad === "email") $("more").open = true; el[bad].focus(); return; }
 
-    const lead = { project: data.project, details: data.type, timeline: data.timeline, name, phone, city: form.city.value.trim(), message: [email && `Email: ${email}`, form.message.value.trim()].filter(Boolean).join(" | ") };
-    // Bots fill the hidden field: drop those without emailing anyone.
-    if (form.website.value) return show(5);
-
-    // Only say thanks when the script confirms the email was sent.
+    const lead = { project: val("project"), details: val("size"), timeline: val("timeline"), name, phone, city: val("city"),
+      message: [email && `Email: ${email}`, liked, val("message")].filter(Boolean).join(" | ") };
     const btn = form.querySelector(".submit"), label = btn.textContent;
     btn.disabled = true;
     btn.textContent = "Sending…";
-    let sent = false;
-    try {
+    $("fail").classList.remove("on");
+    let sent = !!el.hp_extra.value; // only bots fill this in; send nothing
+    if (!sent) try {
       // text/plain so the browser skips a preflight request, which Apps Script cannot answer
-      const res = await fetch(SITE.formEndpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(lead) });
-      const out = await res.json();
-      sent = res.ok && String(out.success) === "true";
-    } catch (err) { /* network error: show the try-again message */ }
+      const res = await fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(lead) });
+      sent = res.ok && String((await res.json()).success) === "true";
+    } catch (err) { /* shown below */ }
     btn.disabled = false;
     btn.textContent = label;
-    show(sent ? 5 : 6);
+    if (!sent) return $("fail").classList.add("on");
+    form.hidden = true;
+    $("thanks").hidden = false;
+    quote.scrollIntoView({ block: "start" });
+    $("thanks").focus({ preventScroll: true });
   });
 </script>
 </body>

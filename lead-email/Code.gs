@@ -1,5 +1,6 @@
-// Emails website quote requests. Runs inside the carriagehousesheds@gmail.com Google account.
+// Emails website quote requests to the owner. Runs as a Google Apps Script web app.
 const TO = "carriagehousesheds@gmail.com";
+const REPLY_TO = "you+leads@example.com"; // set in the deployed script
 const MAX_PER_HOUR = 20;
 const SPAM = /\b(seo|backlinks?|guest post|web design services|crypto|casino)\b|https?:\/\//i;
 
@@ -34,6 +35,8 @@ function doPost(e) {
       ["Details", clean(lead.details, 60)], ["Timeline", clean(lead.timeline, 40)], ["Message", message]];
     MailApp.sendEmail({
       to: TO,
+      name: "Carriage House Website",
+      replyTo: REPLY_TO,
       subject: "New quote request: " + name + (project ? " (" + project + ")" : ""),
       body: rows.filter(r => r[1]).map(r => r[0] + ": " + r[1]).join("\n"),
     });

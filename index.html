@@ -478,6 +478,16 @@
             <h3>Thanks, your request is in!</h3>
             <p>Bryce or Scott will call or text you within one business day. Need us sooner? Call <a data-site="tel" href="tel:8015807925" style="color:var(--copper);font-weight:600"><span data-site="phone">801-580-7925</span></a>.</p>
           </div>
+
+          <div class="q-step done" data-step="6">
+            <h3 id="send-title">One more step: send your request</h3>
+            <p id="send-text">Your email app should open with your request filled in. <b>Press send there</b> so we get it. If nothing opened, text it to us or call <a data-site="tel" href="tel:8015807925" style="color:var(--copper);font-weight:600"><span data-site="phone">801-580-7925</span></a>.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px">
+              <a id="send-sms" href="sms:8015807925" class="btn btn-copper">Text it instead</a>
+              <a id="send-mail" href="mailto:carriagehousesheds@gmail.com" class="btn btn-line">Open email again</a>
+            </div>
+            <button type="button" class="back" data-back-to="4">← Back</button>
+          </div>
         </form>
       </div>
     </div>
@@ -585,7 +595,7 @@
     step = n;
     form.querySelectorAll(".q-step").forEach(s => s.classList.toggle("on", +s.dataset.step === n));
     document.getElementById("q-bar").style.width = Math.min(n, 4) * 25 + "%";
-    document.getElementById("q-count").textContent = n <= 4 ? `Step ${n} of 4` : "Done";
+    document.getElementById("q-count").textContent = n <= 4 ? `Step ${n} of 4` : n === 5 ? "Done" : "Almost done";
     if (n === 4 && matchMedia("(min-width: 641px)").matches) setTimeout(() => form.name.focus({ preventScroll: true }), 60);
   }
 
@@ -606,6 +616,7 @@
     const b = e.target.closest("[data-k]");
     if (b) return pick(b.dataset.k, b.dataset.v);
     if (e.target.closest("[data-back]")) show(step - 1);
+    if (e.target.closest("[data-back-to]")) show(4);
   });
 
   // Hero chips and service buttons start the quote with the project already chosen
@@ -633,15 +644,29 @@
     if (!name || !phoneOk) return;
 
     const lead = { project: data.project, design: data.design, details: data.type, timeline: data.timeline, name, phone, city: form.city.value.trim(), message: form.message.value.trim() };
+    const body = Object.entries(lead).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join("\n");
+    const mailto = `mailto:${SITE.email}?subject=${encodeURIComponent("Quote request: " + (lead.project || ""))}&body=${encodeURIComponent(body)}`;
+    document.getElementById("send-mail").href = mailto;
+    document.getElementById("send-sms").href = `sms:${digits}?&body=${encodeURIComponent("Quote request\n" + body)}`;
+
+    // Only say "your request is in" when the form service confirms it received the lead.
     if (SITE.formEndpoint) {
+      const btn = form.querySelector(".submit");
+      btn.disabled = true;
+      let sent = false;
       try {
-        await fetch(SITE.formEndpoint, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(lead) });
-      } catch (err) { /* still show success; they can call if needed */ }
-    } else {
-      const body = Object.entries(lead).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join("\n");
-      window.location.href = `mailto:${SITE.email}?subject=${encodeURIComponent("Quote request: " + (lead.project || ""))}&body=${encodeURIComponent(body)}`;
+        const res = await fetch(SITE.formEndpoint, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(lead) });
+        sent = res.ok;
+      } catch (err) { /* network error: fall through to the manual options */ }
+      btn.disabled = false;
+      if (sent) return show(5);
+      document.getElementById("send-title").textContent = "Your request didn't go through";
+      document.getElementById("send-text").textContent = `Please text or email it to us below, or call ${SITE.phone}.`;
+      return show(6);
     }
-    show(5);
+
+    show(6);
+    window.location.href = mailto;
   });
 </script>
 </body>

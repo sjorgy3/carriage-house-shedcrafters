@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Carriage House ShedCrafters | Custom Saunas & Golf Simulators in Utah</title>
-<meta name="description" content="Custom saunas, golf simulator rooms and backyard buildings, built on-site along the Wasatch Front from Park City to Grantsville. Licensed and insured. Free quote: 801-580-7925.">
+<title>Carriage House ShedCrafters | Custom Sheds in Utah</title>
+<meta name="description" content="Custom storage sheds, workshops and backyard offices, built on-site along the Wasatch Front from Park City to Grantsville. Licensed and insured. Free quote: 801-580-7925.">
+<link rel="canonical" href="https://www.carriagehousesheds.com/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -65,8 +66,8 @@
 
   /* ---------- Hero ---------- */
   .hero { position: relative; min-height: calc(100vh - 72px); display: flex; align-items: center; color: #fff; padding: 90px 0; overflow: hidden; }
-  .hero-bg { position: absolute; inset: 0; z-index: -2; background: #1d1813 url("images/sauna-interior.jpg") center/cover no-repeat; }
-  .hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(15,13,11,.88) 0%, rgba(15,13,11,.72) 45%, rgba(15,13,11,.25) 100%); }
+  .hero-bg { position: absolute; inset: 0; z-index: -2; background: #1d1813 url("images/project-3.jpg") center/cover no-repeat; }
+  .hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(15,13,11,.9) 0%, rgba(15,13,11,.82) 50%, rgba(15,13,11,.3) 100%); }
   .hero-inner { max-width: 640px; }
   .hero .kicker { color: #e9b48c; }
   .hero h1 { margin: 16px 0 20px; }
@@ -105,9 +106,8 @@
   .tags span { font-size: .8rem; padding: 5px 11px; border-radius: 99px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); }
   .svc .btn { padding: 12px 20px; }
   .svc-btns { display: flex; gap: 10px; flex-wrap: wrap; }
-  .design-note { display: none; margin: -10px 0 20px; padding: 12px 14px; border-radius: 8px; background: var(--copper-tint); font-size: .88rem; color: var(--ink-2); }
-  .design-note b { color: var(--ink); display: block; }
-  .design-note a { color: var(--copper); font-weight: 600; }
+  .opts { display: flex; flex-wrap: wrap; gap: 10px; }
+  .opts span { padding: 10px 16px; border-radius: 99px; background: #fff; border: 1px solid var(--line); font-weight: 500; }
 
   /* ---------- Process ---------- */
   .dark { background: var(--ink); color: #fff; }
@@ -123,6 +123,7 @@
   .gallery { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 220px; gap: 12px; }
   .gallery img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
   .gallery img:nth-child(1) { grid-column: span 2; grid-row: span 2; }
+  .gallery img:last-child { grid-column: span 2; }
 
   /* ---------- Quote ---------- */
   .quote { background: var(--stone); }
@@ -252,11 +253,10 @@
   <div class="wrap nav">
     <a href="#" class="brand"><span class="serif">Carriage House</span><small>ShedCrafters · Utah</small></a>
     <nav class="links">
-      <a href="#services">Saunas</a>
-      <a href="#services">Golf Simulators</a>
-      <a href="#services">Sheds & ADUs</a>
-      <a href="build.html">3D Designer</a>
+      <a href="#services">Sheds</a>
+      <a href="#options">Upgrades</a>
       <a href="#work">Our Work</a>
+      <a href="#process">How It Works</a>
       <a href="#faq">FAQ</a>
     </nav>
     <div class="nav-right">
@@ -266,10 +266,8 @@
     </div>
   </div>
   <nav class="drawer" id="drawer">
-    <a href="#services">Saunas</a>
-    <a href="#services">Golf Simulators</a>
-    <a href="#services">Sheds & ADUs</a>
-    <a href="build.html">3D Designer</a>
+    <a href="#services">Sheds</a>
+    <a href="#options">Upgrades</a>
     <a href="#work">Our Work</a>
     <a href="#process">How It Works</a>
     <a href="#faq">FAQ</a>
@@ -280,21 +278,21 @@
 <main>
   <!-- HERO -->
   <section class="hero">
-    <div class="hero-bg" role="img" aria-label="Wooden sauna interior with heated stones"></div>
+    <div class="hero-bg" role="img" aria-label="Red and white custom shed with double doors and a ramp"></div>
     <div class="wrap">
       <div class="hero-inner">
-        <span class="kicker">Saunas · Golf Simulators · Backyard Buildings</span>
-        <h1>Custom saunas & golf simulator rooms, built at your home.</h1>
-        <p>One local builder for the whole project: design, framing, electrical and finish work. Built on-site across the Wasatch Front, by owners who answer their own phone.</p>
+        <span class="kicker">Storage Sheds · Workshops · Backyard Offices</span>
+        <h1>Custom sheds, built in your backyard.</h1>
+        <p>Standard sizes or fully custom, built craftsman-style to last. Every shed is built on-site along the Wasatch Front, by owners who answer their own phone.</p>
 
         <div class="picker">
-          <div class="picker-label">What would you like built? Start your free quote:</div>
+          <div class="picker-label">What kind of shed? Start your free quote:</div>
           <div class="chips">
-            <button class="chip" data-start="Sauna"><img src="images/sauna-outdoor.jpg" alt="" style="object-position:center 45%"><span>Sauna <em>→</em></span></button>
-            <button class="chip" data-start="Golf Simulator"><img src="images/golf.jpg" alt=""><span>Golf Simulator <em>→</em></span></button>
-            <button class="chip" data-start="Shed / ADU"><img src="images/project-1.jpg" alt=""><span>Shed or ADU <em>→</em></span></button>
+            <button class="chip" data-start="Storage Shed"><img src="images/project-5.jpg" alt=""><span>Storage Shed <em>→</em></span></button>
+            <button class="chip" data-start="Workshop"><img src="images/project-6.jpg" alt=""><span>Workshop <em>→</em></span></button>
+            <button class="chip" data-start="Office / Studio"><img src="images/project-7.jpg" alt=""><span>Office or Studio <em>→</em></span></button>
           </div>
-          <div class="hero-call"><a href="build.html">Design your sauna or simulator in 3D</a> · or call/text <a data-site="tel" href="tel:8015807925"><span data-site="phone">801-580-7925</span></a></div>
+          <div class="hero-call">Prefer to talk? Call or text <a data-site="tel" href="tel:8015807925"><span data-site="phone">801-580-7925</span></a></div>
         </div>
 
         <div class="proof">
@@ -312,12 +310,12 @@
       <div class="why-item">
         <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg>
         <h3>One builder, start to finish</h3>
-        <p>No juggling contractors. We handle framing, electrical, install and finish work.</p>
+        <p>You deal with one local crew for the whole project.</p>
       </div>
       <div class="why-item">
         <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>
         <h3>Plumb, level & square</h3>
-        <p>Craftsman-style building that's made to last, not a kit from a big-box store.</p>
+        <p>Craftsman-style sheds made to last, not a kit from a big-box store.</p>
       </div>
       <div class="why-item">
         <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 9V5a3 3 0 0 0-6 0v4"/><rect x="3" y="9" width="18" height="12" rx="2"/></svg>
@@ -337,37 +335,48 @@
     <div class="wrap">
       <div class="head">
         <span class="kicker">What We Build</span>
-        <h2>Built for your home and your space.</h2>
-        <p class="lead">Whether it's a backyard sauna, a basement simulator room or a workshop out back, every project is designed for you and built on-site.</p>
+        <h2>The right shed for your yard.</h2>
+        <p class="lead">All standard sizes, plus larger and fully custom sheds. Every one is designed around what you need and built on-site.</p>
       </div>
       <div class="svc-grid">
-        <article class="svc big" id="saunas">
-          <img src="images/sauna-outdoor.jpg" alt="Outdoor barrel sauna on a wooden deck" loading="lazy" style="object-position:center 40%">
+        <article class="svc big">
+          <img src="images/project-5.jpg" alt="Red storage shed with white trim and double doors" loading="lazy">
           <div class="svc-body">
-            <h3>Custom Saunas</h3>
-            <p>Backyard sauna houses, barrel saunas and indoor saunas for basements and bathrooms. Electric or wood-fired.</p>
-            <div class="tags"><span>Outdoor & indoor</span><span>Cedar & thermo-wood</span><span>Glass doors & lighting</span><span>Cold-plunge add-ons</span></div>
-            <div class="svc-btns"><a href="#quote" class="btn btn-copper" data-start="Sauna">Get a sauna quote</a><a href="build.html" class="btn btn-glass">Design in 3D</a></div>
+            <h3>Storage Sheds</h3>
+            <p>Room for tools, bikes, mowers and everything crowding the garage. Standard sheds from $2,190 installed.</p>
+            <div class="tags"><span>Standard & custom sizes</span><span>Built on-site</span><span>Colors to match your home</span><span>Lofts & workbenches</span></div>
+            <a href="#quote" class="btn btn-copper" data-start="Storage Shed">Get a storage shed quote</a>
           </div>
         </article>
-        <article class="svc" id="golf">
-          <img src="images/golf.jpg" alt="Golfer hitting off a turf mat indoors" loading="lazy">
+        <article class="svc">
+          <img src="images/project-6.jpg" alt="Blue workshop shed with double doors and a ramp" loading="lazy">
           <div class="svc-body">
-            <h3>Golf Simulator Rooms</h3>
-            <p>Complete rooms for basements, garages and bonus rooms. Bring your clubs, we handle the rest.</p>
-            <div class="tags"><span>Screen & enclosure</span><span>Projector & launch monitor</span><span>Turf & lighting</span></div>
-            <div class="svc-btns"><a href="#quote" class="btn btn-copper" data-start="Golf Simulator">Get a simulator quote</a><a href="build.html?mode=golf" class="btn btn-glass">Design in 3D</a></div>
+            <h3>Workshops</h3>
+            <p>Bigger sheds with wide doors, ramps and workbenches for real projects.</p>
+            <a href="#quote" class="btn btn-copper" data-start="Workshop">Get a workshop quote</a>
           </div>
         </article>
-        <article class="svc" id="sheds">
-          <img src="images/project-1.jpg" alt="Custom shed built by Carriage House ShedCrafters" loading="lazy">
+        <article class="svc">
+          <img src="images/project-7.jpg" alt="Yellow backyard building with French doors and shutters" loading="lazy">
           <div class="svc-body">
-            <h3>Sheds, Offices & ADUs</h3>
-            <p>Storage sheds, workshops, backyard offices and ADUs. Standard sheds from $2,190 installed.</p>
-            <a href="#quote" class="btn btn-copper" data-start="Shed / ADU">Get a shed quote</a>
+            <h3>Offices & She-Sheds</h3>
+            <p>A quiet backyard space for work, hobbies or getting away, with windows and French doors.</p>
+            <a href="#quote" class="btn btn-copper" data-start="Office / Studio">Get an office shed quote</a>
           </div>
         </article>
       </div>
+    </div>
+  </section>
+
+  <!-- UPGRADES -->
+  <section id="options" class="why">
+    <div class="wrap">
+      <div class="head" style="margin-bottom:28px">
+        <span class="kicker">Upgrades</span>
+        <h2>Make it yours.</h2>
+        <p class="lead">Popular ways to customize your shed. Ask about any of them in your quote.</p>
+      </div>
+      <div class="opts"><span>Extra single or double doors</span><span>Transom window doors</span><span>Additional windows</span><span>Flower boxes</span><span>Shutters</span><span>Custom dormer roof</span><span>Storage loft</span><span>Workbench</span><span>Heavy-duty ramp</span><span>Custom painting</span><span>Old shed demo & haul-away</span></div>
     </div>
   </section>
 
@@ -376,12 +385,12 @@
     <div class="wrap">
       <div class="head">
         <span class="kicker">How It Works</span>
-        <h2>From first call to finished room.</h2>
+        <h2>From first call to finished shed.</h2>
         <p class="lead">A simple process with one point of contact the whole way.</p>
       </div>
       <div class="steps">
         <div class="step"><div class="n">01</div><h3>Tell us what you want</h3><p>Answer 4 quick questions online, or just call or text. It takes about 30 seconds.</p></div>
-        <div class="step"><div class="n">02</div><h3>Free on-site visit & quote</h3><p>We measure your space, walk through options and send a clear, written quote.</p></div>
+        <div class="step"><div class="n">02</div><h3>Free on-site visit & quote</h3><p>We look at your yard, walk through options and send a clear, written quote.</p></div>
         <div class="step"><div class="n">03</div><h3>We build it</h3><p>Our crew builds on-site, cleans up and walks you through the finished project.</p></div>
       </div>
     </div>
@@ -393,7 +402,7 @@
       <div class="head">
         <span class="kicker">Our Work</span>
         <h2>Recent local projects.</h2>
-        <p class="lead">A few of the backyard buildings we've built along the Wasatch Front.</p>
+        <p class="lead">A few of the sheds and backyard buildings we've built.</p>
       </div>
       <div class="gallery">
         <img src="images/project-1.jpg" alt="Backyard building by Carriage House ShedCrafters" loading="lazy">
@@ -404,7 +413,6 @@
         <img src="images/project-6.jpg" alt="Backyard building by Carriage House ShedCrafters" loading="lazy">
         <img src="images/project-7.jpg" alt="Backyard building by Carriage House ShedCrafters" loading="lazy">
         <img src="images/project-8.jpg" alt="Backyard building by Carriage House ShedCrafters" loading="lazy">
-        <img src="images/sauna-interior.jpg" alt="Wooden sauna interior" loading="lazy">
       </div>
     </div>
   </section>
@@ -418,7 +426,7 @@
         <p class="lead">No obligation and no pressure. Answer a few quick questions and we'll take it from there.</p>
         <ul class="next">
           <li><span class="dot">1</span><div><b>We'll reach out within 1 business day</b><span class="d">Bryce or Scott will call or text you personally.</span></div></li>
-          <li><span class="dot">2</span><div><b>Free on-site visit</b><span class="d">We measure your space and talk through options.</span></div></li>
+          <li><span class="dot">2</span><div><b>Free on-site visit</b><span class="d">We look at your yard and talk through sizes and options.</span></div></li>
           <li><span class="dot">3</span><div><b>Written quote</b><span class="d">A clear, itemized price. No surprises.</span></div></li>
         </ul>
         <div class="talk">
@@ -430,21 +438,20 @@
       <div class="card" aria-live="polite">
         <div class="card-top"><h3>Your free quote</h3><span id="q-count">Step 1 of 4</span></div>
         <div class="bar"><i id="q-bar"></i></div>
-        <div class="design-note" id="design-note"><b>Your 3D design</b><span id="design-text"></span> · <a href="build.html">Edit</a></div>
 
         <form id="qf" novalidate>
           <div class="q-step on" data-step="1">
-            <div class="q">What would you like built?</div>
+            <div class="q">What kind of shed do you need?</div>
             <div class="tiles">
-              <button type="button" class="tile" data-k="project" data-v="Sauna"><img src="images/sauna-outdoor.jpg" alt="" style="object-position:center 45%"><b>Sauna</b><small>Indoor or outdoor</small></button>
-              <button type="button" class="tile" data-k="project" data-v="Golf Simulator"><img src="images/golf.jpg" alt=""><b>Golf Simulator</b><small>Full room build</small></button>
-              <button type="button" class="tile" data-k="project" data-v="Shed / ADU"><img src="images/project-1.jpg" alt=""><b>Shed or ADU</b><small>Storage, office, studio</small></button>
+              <button type="button" class="tile" data-k="project" data-v="Storage Shed"><img src="images/project-5.jpg" alt=""><b>Storage Shed</b><small>Tools, bikes, mowers</small></button>
+              <button type="button" class="tile" data-k="project" data-v="Workshop"><img src="images/project-6.jpg" alt=""><b>Workshop</b><small>Room to work</small></button>
+              <button type="button" class="tile" data-k="project" data-v="Office / Studio"><img src="images/project-7.jpg" alt=""><b>Office or Studio</b><small>Backyard retreat</small></button>
               <button type="button" class="tile" data-k="project" data-v="Not sure yet"><div class="ph"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><b>Not sure yet</b><small>Let's talk it through</small></button>
             </div>
           </div>
 
           <div class="q-step" data-step="2">
-            <div class="q" id="q2">Where will it go?</div>
+            <div class="q" id="q2">About how big?</div>
             <div class="rows" id="q2-rows"></div>
             <button type="button" class="back" data-back>← Back</button>
           </div>
@@ -467,7 +474,7 @@
               <div class="f"><label for="f-phone">Phone</label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel"></div>
             </div>
             <div class="f"><label for="f-city">City <span>(optional)</span></label><input id="f-city" name="city" autocomplete="address-level2"></div>
-            <div class="f"><label for="f-msg">Anything we should know? <span>(optional)</span></label><textarea id="f-msg" name="message" placeholder="Size, ceiling height, ideas, photos you can text us…"></textarea></div>
+            <div class="f"><label for="f-msg">Anything we should know? <span>(optional)</span></label><textarea id="f-msg" name="message" placeholder="Size, colors, upgrades, photos you can text us…"></textarea></div>
             <button type="submit" class="btn btn-copper submit">Get My Free Quote</button>
             <p class="fine">No spam. We only use your info to contact you about your project.</p>
             <button type="button" class="back" data-back>← Back</button>
@@ -502,21 +509,22 @@
         <p class="lead">Don't see yours? Call or text <a data-site="tel" href="tel:8015807925" style="color:var(--copper);font-weight:600"><span data-site="phone">801-580-7925</span></a>.</p>
       </div>
       <div>
-        <details><summary>How much does a custom sauna cost?</summary><p>It depends on size, indoor vs. outdoor, the wood and the heater. After a free on-site visit we send a written, itemized quote so you know exactly what you're paying for.</p></details>
-        <details><summary>How much space do I need for a golf simulator?</summary><p>A good rule of thumb is about 10 ft of ceiling height, 12–15 ft of width and 15–18 ft of depth. Smaller rooms can often work too. We'll measure and check your full swing during the visit.</p></details>
-        <details><summary>How long does a build take?</summary><p>Most indoor saunas and simulator rooms take one to three weeks once materials arrive. Outdoor builds depend on the foundation and the weather.</p></details>
-        <details><summary>Do you handle electrical and permits?</summary><p>Yes. We coordinate the electrical work and any permits your project needs, so you don't have to manage separate contractors.</p></details>
-        <details><summary>Can you build a sauna inside a backyard shed?</summary><p>Yes. Backyard buildings are what we've built for years, so an outdoor sauna house, or a shed with a sauna inside, is right in our wheelhouse.</p></details>
-        <details><summary>What areas do you serve?</summary><p>We build on-site along the Wasatch Front, from Park City to Grantsville.</p></details>
+        <details><summary>How much does a shed cost?</summary><p>Standard sheds start at $2,190 installed. The final price depends on size, doors, windows and upgrades. After a free on-site visit we send a written, itemized quote.</p></details>
+        <details><summary>What sizes do you build?</summary><p>All standard sizes, plus larger and fully custom sheds. Tell us what you need to fit and we'll help you pick.</p></details>
+        <details><summary>Do you build on-site?</summary><p>Yes. Every shed is built on-site in your yard.</p></details>
+        <details><summary>How long does a build take?</summary><p>It depends on the size, the foundation and the weather. We'll give you a timeline with your quote.</p></details>
+        <details><summary>Can you remove my old shed?</summary><p>Yes. We can demo and haul away your old shed. Just mention it when you ask for a quote.</p></details>
+        <details><summary>Do you handle electrical and permits?</summary><p>Yes. We coordinate any electrical work and permits your project needs, so you don't have to manage separate contractors.</p></details>
+        <details><summary>What areas do you serve?</summary><p>We build on-site along the Wasatch Front, and from Park City to Grantsville.</p></details>
       </div>
     </div>
   </section>
 
   <!-- CTA -->
   <section class="cta">
-    <img src="images/sauna-interior.jpg" alt="" loading="lazy">
+    <img src="images/project-8.jpg" alt="" loading="lazy">
     <div class="wrap">
-      <h2>Let's build something you'll use every day.</h2>
+      <h2>Let's build your shed.</h2>
       <p>Free on-site consultation and written quote. Talk directly with the owners.</p>
       <div class="btns">
         <a href="#quote" class="btn btn-copper">Get a Free Quote</a>
@@ -531,7 +539,7 @@
     <div class="foot">
       <div>
         <div class="brand"><span class="serif">Carriage House</span><small>ShedCrafters · Utah</small></div>
-        <p>Custom saunas, golf simulator rooms and backyard buildings, built on-site along the Wasatch Front.</p>
+        <p>Custom storage sheds, workshops and backyard offices, built on-site along the Wasatch Front.</p>
       </div>
       <div>
         <h4>Contact</h4>
@@ -543,10 +551,10 @@
       </div>
       <div>
         <h4>Services</h4>
-        <nav><a href="#services">Custom Saunas</a><a href="#services">Golf Simulator Rooms</a><a href="#services">Sheds, Offices & ADUs</a><a href="#quote">Free Quote</a></nav>
+        <nav><a href="#services">Storage Sheds</a><a href="#services">Workshops</a><a href="#services">Offices & She-Sheds</a><a href="#options">Upgrades</a><a href="#quote">Free Quote</a></nav>
       </div>
     </div>
-    <div class="legal"><span>© <span id="yr"></span> Carriage House ShedCrafters. Licensed & insured.</span><span>Sauna & golf photos: Unsplash (Auroom Wellness, Chiputt Golf)</span></div>
+    <div class="legal"><span>© <span id="yr"></span> Carriage House ShedCrafters. Licensed & insured.</span></div>
   </div>
 </footer>
 
@@ -581,11 +589,12 @@
   drawer.querySelectorAll("a").forEach(a => a.addEventListener("click", () => { drawer.classList.remove("open"); burger.setAttribute("aria-expanded", false); }));
 
   // ===== Quote wizard =====
+  const SIZES = ["Small (up to 8×10)", "Medium (up to 10×16)", "Large (over 10×16)", "Not sure yet"];
   const STEP2 = {
-    "Sauna": ["What kind of sauna?", ["Outdoor / backyard", "Indoor (basement, bathroom)", "Not sure yet"]],
-    "Golf Simulator": ["Where will the simulator go?", ["Basement", "Garage", "Bonus room / other", "Not sure yet"]],
-    "Shed / ADU": ["What are you looking for?", ["Storage shed", "Office, studio or workshop", "ADU / tiny home", "Not sure yet"]],
-    "Not sure yet": ["What are you most interested in?", ["Sauna", "Golf simulator", "Shed or backyard building", "A combination"]]
+    "Storage Shed": ["About how big?", SIZES],
+    "Workshop": ["About how big?", SIZES],
+    "Office / Studio": ["About how big?", SIZES],
+    "Not sure yet": ["What will you use it for?", ["Storage", "Workshop or hobbies", "Office or studio", "A mix of things"]]
   };
   const form = document.getElementById("qf");
   const data = {};
@@ -626,13 +635,8 @@
     document.getElementById("quote").scrollIntoView({ behavior: "smooth" });
   }));
 
-  // Arriving from the 3D designer: pre-fill the project and show the design
+  // A link like /?project=Workshop opens the quote with that choice made
   const params = new URLSearchParams(location.search);
-  if (params.get("design")) {
-    data.design = params.get("design");
-    document.getElementById("design-text").textContent = data.design;
-    document.getElementById("design-note").style.display = "block";
-  }
   if (STEP2[params.get("project")]) pick("project", params.get("project"));
 
   form.addEventListener("submit", async e => {
@@ -643,7 +647,7 @@
     form.phone.classList.toggle("err", !phoneOk);
     if (!name || !phoneOk) return;
 
-    const lead = { project: data.project, design: data.design, details: data.type, timeline: data.timeline, name, phone, city: form.city.value.trim(), message: form.message.value.trim() };
+    const lead = { project: data.project, details: data.type, timeline: data.timeline, name, phone, city: form.city.value.trim(), message: form.message.value.trim() };
     const body = Object.entries(lead).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join("\n");
     const mailto = `mailto:${SITE.email}?subject=${encodeURIComponent("Quote request: " + (lead.project || ""))}&body=${encodeURIComponent(body)}`;
     document.getElementById("send-mail").href = mailto;

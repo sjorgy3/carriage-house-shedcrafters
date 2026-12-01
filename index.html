@@ -570,9 +570,9 @@
   const SITE = {
     phone: "801-580-7925",
     email: "carriagehousesheds@gmail.com",
-    // FormSubmit emails each request to this address (free; activated by a link sent to that inbox).
+    // Web app address of the Google script that emails leads (code in lead-email/Code.gs).
     // Leave blank and the form opens the visitor's email app instead.
-    formEndpoint: "https://formsubmit.co/ajax/carriagehousesheds@gmail.com"
+    formEndpoint: ""
   };
 
   const digits = SITE.phone.replace(/\D/g, "");
@@ -663,13 +663,8 @@
       btn.disabled = true;
       let sent = false;
       try {
-        const res = await fetch(SITE.formEndpoint, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({
-          _subject: `New quote request: ${lead.name}${lead.project ? " (" + lead.project + ")" : ""}`,
-          _template: "table", _captcha: "false", _honey: form.website.value,
-          _blacklist: "seo services, backlinks, guest post, web design services, crypto investment, online casino",
-          Name: name, Phone: phone, City: lead.city, "Shed type": lead.project, Details: lead.details, Timeline: lead.timeline, Message: lead.message
-        }) });
-        // FormSubmit can answer 200 with success "false" (for example before activation)
+        // text/plain so the browser skips a preflight request, which Apps Script cannot answer
+        const res = await fetch(SITE.formEndpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(lead) });
         const out = await res.json();
         sent = res.ok && String(out.success) === "true";
       } catch (err) { /* network error: fall through to the manual options */ }

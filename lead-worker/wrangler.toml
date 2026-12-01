@@ -1,0 +1,12 @@
+name = "carriage-house-leads"
+main = "worker.mjs"
+compatibility_date = "2026-11-01"
+
+[vars]
+LEAD_TO = "+18015807925"
+
+# At most 3 requests per minute from one visitor
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+simple = { limit = 3, period = 60 }

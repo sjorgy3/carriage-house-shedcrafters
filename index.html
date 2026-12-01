@@ -475,6 +475,7 @@
             </div>
             <div class="f"><label for="f-city">City <span>(optional)</span></label><input id="f-city" name="city" autocomplete="address-level2"></div>
             <div class="f"><label for="f-msg">Anything we should know? <span>(optional)</span></label><textarea id="f-msg" name="message" placeholder="Size, colors, upgrades, photos you can text us…"></textarea></div>
+            <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Leave blank <input name="website" tabindex="-1" autocomplete="off"></label></div>
             <button type="submit" class="btn btn-copper submit">Get My Free Quote</button>
             <p class="fine">No spam. We only use your info to contact you about your project.</p>
             <button type="button" class="back" data-back>← Back</button>
@@ -488,10 +489,10 @@
 
           <div class="q-step done" data-step="6">
             <h3 id="send-title">One more step: send your request</h3>
-            <p id="send-text">Your email app should open with your request filled in. <b>Press send there</b> so we get it. If nothing opened, text it to us or call <a data-site="tel" href="tel:8015807925" style="color:var(--copper);font-weight:600"><span data-site="phone">801-580-7925</span></a>.</p>
+            <p id="send-text">Your <span id="send-app">email</span> app should open with your request filled in. <b>Press send there</b> so we get it. If nothing opened, use a button below or call <a data-site="tel" href="tel:8015807925" style="color:var(--copper);font-weight:600"><span data-site="phone">801-580-7925</span></a>.</p>
             <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px">
-              <a id="send-sms" href="sms:8015807925" class="btn btn-copper">Text it instead</a>
-              <a id="send-mail" href="mailto:carriagehousesheds@gmail.com" class="btn btn-line">Open email again</a>
+              <a id="send-sms" href="sms:8015807925" class="btn btn-copper">Send as text</a>
+              <a id="send-mail" href="mailto:carriagehousesheds@gmail.com" class="btn btn-line">Send as email</a>
             </div>
             <button type="button" class="back" data-back-to="4">← Back</button>
           </div>
@@ -569,7 +570,7 @@
   const SITE = {
     phone: "801-580-7925",
     email: "carriagehousesheds@gmail.com",
-    // Paste a Formspree endpoint (https://formspree.io/f/xxxx) to get leads emailed automatically.
+    // Address of the service that texts leads to the owner (see lead-worker/README.md).
     // Leave blank and the form opens the visitor's email app instead.
     formEndpoint: ""
   };
@@ -659,7 +660,7 @@
       btn.disabled = true;
       let sent = false;
       try {
-        const res = await fetch(SITE.formEndpoint, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(lead) });
+        const res = await fetch(SITE.formEndpoint, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ ...lead, website: form.website.value }) });
         sent = res.ok;
       } catch (err) { /* network error: fall through to the manual options */ }
       btn.disabled = false;
@@ -669,8 +670,11 @@
       return show(6);
     }
 
+    // No service set up yet: phones open a filled-in text, computers open an email.
+    const onPhone = /Android|iPhone|iPod/i.test(navigator.userAgent);
+    document.getElementById("send-app").textContent = onPhone ? "texting" : "email";
     show(6);
-    window.location.href = mailto;
+    window.location.href = onPhone ? document.getElementById("send-sms").href : mailto;
   });
 </script>
 </body>

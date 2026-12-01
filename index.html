@@ -166,6 +166,8 @@
   .f input, .f textarea { width: 100%; padding: 14px; border: 1.5px solid var(--line); border-radius: 8px; font: inherit; font-size: 1rem; background: #fff; color: var(--ink); }
   .f input:focus, .f textarea:focus { outline: none; border-color: var(--copper); box-shadow: 0 0 0 3px var(--copper-tint); }
   .f input.err { border-color: #c0392b; }
+  .f .msg { display: block; color: #c0392b; font-size: .85rem; margin-top: 4px; }
+  .f .msg:empty { display: none; }
   .f textarea { min-height: 76px; resize: vertical; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .submit { width: 100%; margin-top: 4px; padding: 17px; font-size: 1.05rem; }
@@ -470,9 +472,10 @@
           <div class="q-step" data-step="4">
             <div class="q">Last step: how can we reach you?</div>
             <div class="two">
-              <div class="f"><label for="f-name">Name</label><input id="f-name" name="name" autocomplete="name"></div>
-              <div class="f"><label for="f-phone">Phone</label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel"></div>
+              <div class="f"><label for="f-name">Full name</label><input id="f-name" name="name" autocomplete="name" placeholder="First and last name" aria-describedby="e-name"><small class="msg" id="e-name"></small></div>
+              <div class="f"><label for="f-phone">Phone number</label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="801-555-0123" aria-describedby="e-phone"><small class="msg" id="e-phone"></small></div>
             </div>
+            <div class="f"><label for="f-email">Email <span>(optional)</span></label><input id="f-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" aria-describedby="e-email"><small class="msg" id="e-email"></small></div>
             <div class="f"><label for="f-city">City <span>(optional)</span></label><input id="f-city" name="city" autocomplete="address-level2"></div>
             <div class="f"><label for="f-msg">Anything we should know? <span>(optional)</span></label><textarea id="f-msg" name="message" placeholder="Size, colors, upgrades, photos you can text us…"></textarea></div>
             <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Leave blank <input name="website" tabindex="-1" autocomplete="off"></label></div>
@@ -638,12 +641,20 @@
   form.addEventListener("submit", async e => {
     e.preventDefault();
     const name = form.name.value.trim(), phone = form.phone.value.trim();
-    const phoneOk = phone.replace(/\D/g, "").length >= 10;
-    form.name.classList.toggle("err", !name);
-    form.phone.classList.toggle("err", !phoneOk);
-    if (!name || !phoneOk) return;
+    const email = form.email.value.trim();
+    const errors = {
+      name: name ? "" : "Please enter your name.",
+      phone: /^1?\d{10}$/.test(phone.replace(/\D/g, "")) ? "" : "Please enter a 10-digit phone number.",
+      email: !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "" : "Please check your email address."
+    };
+    for (const k in errors) {
+      form[k].classList.toggle("err", !!errors[k]);
+      document.getElementById("e-" + k).textContent = errors[k];
+    }
+    const bad = Object.keys(errors).find(k => errors[k]);
+    if (bad) return form[bad].focus();
 
-    const lead = { project: data.project, details: data.type, timeline: data.timeline, name, phone, city: form.city.value.trim(), message: form.message.value.trim() };
+    const lead = { project: data.project, details: data.type, timeline: data.timeline, name, phone, city: form.city.value.trim(), message: [email && `Email: ${email}`, form.message.value.trim()].filter(Boolean).join(" | ") };
     // Bots fill the hidden field: drop those without emailing anyone.
     if (form.website.value) return show(5);
 

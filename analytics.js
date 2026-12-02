@@ -2,10 +2,10 @@
 // Fill in the Google Ads values when the conversion actions exist in Google Ads.
 // Leave a value "" to switch that part off. GA4 works without any Ads values.
 const GA4_ID = "G-67GKJMR40G";
-const ADS_ID = "";               // e.g. "AW-123456789"
-const ADS_LEAD_LABEL = "";       // conversion label for "Quote form submitted"
+const ADS_ID = "AW-403034957";
+const ADS_LEAD_LABEL = "kdYWCNDIgMQdEM2ml8AB"; // "Website quote form"
 const ADS_CALL_CLICK_LABEL = ""; // conversion label for "Clicked call button" (optional)
-const ADS_SITE_CALL_LABEL = "";  // conversion label for "Calls from website" (number swap)
+const ADS_SITE_CALL_LABEL = "Is0aCNPIgMQdEM2ml8AB"; // "Website calls 60s" (number swap)
 const PHONE_SHOWN = "801-580-7925"; // must match how the number is written on the pages
 
 window.dataLayer = window.dataLayer || [];

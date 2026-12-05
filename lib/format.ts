@@ -1,0 +1,18 @@
+const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+export const money = (n: number | string | null | undefined) => usd.format(Number(n || 0));
+
+export function day(d: string | null | undefined) {
+  if (!d) return "";
+  const [y, m, dd] = d.slice(0, 10).split("-").map(Number);
+  return new Date(y, m - 1, dd).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+export function stamp(d: string | null | undefined) {
+  if (!d) return "";
+  return new Date(d).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Denver" });
+}
+
+export const sum = (rows: { amount: number | string }[] | null | undefined) =>
+  (rows || []).reduce((t, r) => t + Number(r.amount || 0), 0);
+
+export const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Denver" });

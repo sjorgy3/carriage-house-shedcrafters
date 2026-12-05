@@ -167,6 +167,9 @@
   .f input.err { border-color: #c0392b; }
   .f textarea { min-height: 76px; resize: vertical; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .optin { display: flex; gap: 10px; align-items: flex-start; font-size: .88rem; color: var(--ink-2); margin: 2px 0 16px; cursor: pointer; }
+  .optin input { width: 18px; height: 18px; margin-top: 2px; flex: none; accent-color: var(--copper); }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
   .submit { width: 100%; margin-top: 4px; padding: 17px; font-size: 1.05rem; }
   .fine { text-align: center; font-size: .8rem; color: var(--ink-2); margin-top: 12px; }
   .back { background: none; border: 0; color: var(--ink-2); cursor: pointer; font-weight: 600; font-size: .9rem; margin-top: 16px; padding: 4px 0; }
@@ -466,8 +469,13 @@
               <div class="f"><label for="f-name">Name</label><input id="f-name" name="name" autocomplete="name"></div>
               <div class="f"><label for="f-phone">Phone</label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel"></div>
             </div>
-            <div class="f"><label for="f-city">City <span>(optional)</span></label><input id="f-city" name="city" autocomplete="address-level2"></div>
+            <div class="two">
+              <div class="f"><label for="f-email">Email <span>(optional)</span></label><input id="f-email" name="email" type="email" autocomplete="email"></div>
+              <div class="f"><label for="f-city">City <span>(optional)</span></label><input id="f-city" name="city" autocomplete="address-level2"></div>
+            </div>
             <div class="f"><label for="f-msg">Anything we should know? <span>(optional)</span></label><textarea id="f-msg" name="message" placeholder="Size, ceiling height, ideas, photos you can text us…"></textarea></div>
+            <label class="optin"><input type="checkbox" name="opted_in" id="f-optin"> <span>Yes, you can also contact me with updates and offers. Unsubscribe any time.</span></label>
+            <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
             <button type="submit" class="btn btn-copper submit">Get My Free Quote</button>
             <p class="fine">No spam. We only use your info to contact you about your project.</p>
             <button type="button" class="back" data-back>← Back</button>
@@ -551,9 +559,9 @@
   const SITE = {
     phone: "801-580-7925",
     email: "carriagehousesheds@gmail.com",
-    // Paste a Formspree endpoint (https://formspree.io/f/xxxx) to get leads emailed automatically.
-    // Leave blank and the form opens the visitor's email app instead.
-    formEndpoint: ""
+    // Quote requests are saved to the admin portal (CRM). If saving fails (or the page is
+    // opened somewhere without the server), the form opens the visitor's email app instead.
+    formEndpoint: "/api/leads"
   };
 
   const digits = SITE.phone.replace(/\D/g, "");
@@ -632,13 +640,24 @@
     form.phone.classList.toggle("err", !phoneOk);
     if (!name || !phoneOk) return;
 
-    const lead = { project: data.project, design: data.design, details: data.type, timeline: data.timeline, name, phone, city: form.city.value.trim(), message: form.message.value.trim() };
+    const emailOk = !form.email.value.trim() || form.email.checkValidity();
+    form.email.classList.toggle("err", !emailOk);
+    if (!emailOk) return;
+
+    const lead = { project: data.project, design: data.design, details: data.type, timeline: data.timeline, name, phone, email: form.email.value.trim(), city: form.city.value.trim(), message: form.message.value.trim(), opted_in: form.opted_in.checked, website: form.website.value };
+    const btn = form.querySelector(".submit");
+    btn.disabled = true;
+    let saved = false;
     if (SITE.formEndpoint) {
       try {
-        await fetch(SITE.formEndpoint, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(lead) });
-      } catch (err) { /* still show success; they can call if needed */ }
-    } else {
-      const body = Object.entries(lead).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join("\n");
+        const res = await fetch(SITE.formEndpoint, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(lead) });
+        saved = res.ok;
+      } catch (err) { /* fall back to email below */ }
+    }
+    btn.disabled = false;
+    if (!saved) {
+      const { website, ...rest } = lead;
+      const body = Object.entries(rest).filter(([, v]) => v).map(([k, v]) => `${k}: ${v === true ? "yes" : v}`).join("\n");
       window.location.href = `mailto:${SITE.email}?subject=${encodeURIComponent("Quote request: " + (lead.project || ""))}&body=${encodeURIComponent(body)}`;
     }
     show(5);

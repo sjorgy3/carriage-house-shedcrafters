@@ -26,6 +26,6 @@ form.addEventListener("submit", async e => {
   btn.disabled = false; btn.textContent = label;
   if (!sent) return fail.classList.add("on");
   form.hidden = true; const t = document.getElementById("thanks"); t.hidden = false; t.focus();
-  if (window.trackLead) window.trackLead(project);
+  if (window.trackLead && !el.hp_extra.value) window.trackLead(project); // bots fill hp_extra: show thanks, count nothing
 });
 document.getElementById("yr").textContent = new Date().getFullYear();

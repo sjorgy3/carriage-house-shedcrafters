@@ -424,7 +424,7 @@ form.addEventListener("submit", async e => {
   btn.disabled = false; btn.textContent = label;
   if (!sent) return $("fail").classList.add("on");
   form.hidden = true; $("thanks").hidden = false; tray();
-  if (window.trackLead) window.trackLead(use);
+  if (window.trackLead && !el.hp_extra.value) window.trackLead(use); // bots fill hp_extra: show thanks, count nothing
   quote.scrollIntoView({ block: "start" }); $("thanks").focus({ preventScroll: true });
 });
 

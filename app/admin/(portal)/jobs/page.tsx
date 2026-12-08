@@ -14,13 +14,14 @@ type Row = {
 export default async function Jobs({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const sp = await searchParams;
   await requireAdmin();
+  const all = sp.status === "all";
   const status = sp.status && (JOB_STATUSES as readonly string[]).includes(sp.status) ? sp.status : null;
   const jobs = await rows<Row>(
     `select j.id, j.title, j.status, j.start_date, j.end_date, j.quoted_amount, c.name as contact_name,
             coalesce((select sum(amount) from job_payments p where p.job_id = j.id), 0) as paid,
             coalesce((select sum(amount) from job_expenses e where e.job_id = j.id), 0) as spent
        from jobs j left join contacts c on c.id = j.contact_id
-      where ${status ? "j.status = $1" : "j.status <> 'cancelled'"}
+      where ${status ? "j.status = $1" : all ? "true" : "j.status <> 'cancelled'"}
       order by j.start_date desc nulls first
       limit 500`,
     status ? [status] : [],
@@ -36,7 +37,8 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ s
       </div>
 
       <nav className="chips">
-        <Link href="/admin/jobs" className={!status ? "on" : ""}>Active & done</Link>
+        <Link href="/admin/jobs?status=all" className={all ? "on" : ""}>All</Link>
+        <Link href="/admin/jobs" className={!status && !all ? "on" : ""}>Active & done</Link>
         {JOB_STATUSES.map((s) => <Link key={s} href={`/admin/jobs?status=${s}`} className={status === s ? "on" : ""}>{label(s)}</Link>)}
       </nav>
 

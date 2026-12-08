@@ -1,2 +1,18 @@
 .claude/
 .DS_Store
+node_modules/
+.next/
+out/
+.vercel/
+.env
+.env*.local
+*.tsbuildinfo
+next-env.d.ts
+
+# SST
+.sst/
+.open-next/
+
+# Test output
+/test-results/
+/playwright-report/

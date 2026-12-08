@@ -101,6 +101,7 @@ dialog{border:0;padding:0;margin:auto;width:min(1080px,96vw);max-height:96vh;bor
 .att{display:none;align-items:center;gap:12px;background:var(--bg);border-radius:10px;padding:10px;margin-bottom:14px;font-size:.92rem;line-height:1.4}.att.on{display:flex}.att img{width:84px;height:62px;object-fit:cover;border-radius:6px;flex:none}.att span{flex:1;min-width:0}.att button{border:0;background:none;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 6px}
 details.add{margin-bottom:16px}details.add summary{cursor:pointer;font-weight:600;padding:10px 0}
 .submit{width:100%;min-height:60px;font-size:1.1rem}.fine{text-align:center;color:var(--soft);font-size:.87rem;margin-top:10px}
+.chk{display:flex;gap:10px;align-items:center;font-size:.93rem;margin:2px 0 6px;cursor:pointer}.chk input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--ink,#2b2b2b)}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}.fail{display:none;background:var(--tint);color:var(--red-d);padding:12px 14px;border-radius:8px;margin-bottom:12px;font-weight:500}.fail.on{display:block}
 .thanks{text-align:center;padding:36px 4px}.tick{width:66px;height:66px;margin:0 auto 16px;border-radius:50%;background:var(--tint);color:var(--red);display:grid;place-items:center;font-size:2rem;font-weight:700}.thanks h3{font-size:1.6rem;margin-bottom:8px}.thanks p{color:var(--soft);margin-top:6px}
 .faq{max-width:860px}.faq details{border-bottom:1px solid var(--line)}.faq summary{cursor:pointer;padding:18px 0;font-weight:600;font-size:1.06rem}.faq p{color:var(--soft);padding-bottom:18px}
@@ -201,7 +202,7 @@ footer{background:#161c19;color:#c5ccc6;padding:44px 0;font-size:.95rem}footer .
 <div class="att" id="att-d"><img alt="Your design"><span></span><button type="button">Remove</button></div><div class="att" id="att-s"><span></span><button type="button">Remove</button></div>
 <div class="f"><label for="f-name">Your name</label><input id="f-name" name="name" autocomplete="name" maxlength="80" aria-describedby="e-name"><small class="msg" id="e-name" role="alert"></small></div>
 <div class="f"><label for="f-phone">Phone number</label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="801-555-0123" aria-describedby="e-phone"><small class="msg" id="e-phone" role="alert"></small></div>
-<details class="add" id="add"><summary>Add email, city or notes <span class="opt">(optional)</span></summary><div class="f"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" maxlength="100" aria-describedby="e-email"><small class="msg" id="e-email" role="alert"></small></div><div class="f"><label for="f-city">City</label><input id="f-city" name="city" autocomplete="address-level2" maxlength="60"></div><div class="f"><label for="f-msg">Notes</label><textarea id="f-msg" name="message" maxlength="350"></textarea></div></details>
+<details class="add" id="add"><summary>Add email, city or notes <span class="opt">(optional)</span></summary><div class="f"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" maxlength="100" aria-describedby="e-email"><small class="msg" id="e-email" role="alert"></small></div><div class="f"><label for="f-city">City</label><input id="f-city" name="city" autocomplete="address-level2" maxlength="60"></div><div class="f"><label for="f-msg">Notes</label><textarea id="f-msg" name="message" maxlength="350"></textarea></div><label class="chk"><input type="checkbox" name="opt_in"> Also send me occasional deals and new designs</label></details>
 <div class="hp" aria-hidden="true"><label>Leave blank <input name="hp_extra" tabindex="-1" autocomplete="off"></label></div>
 <p class="fail" id="fail" role="alert">Sorry, that didn't go through. Please try again, or call or text <a href="tel:+18015807925">801-580-7925</a>.</p>
 <button class="btn submit" type="submit">Get my free quote</button><p class="fine">We only use your info to contact you about your shed.</p></form>
@@ -416,11 +417,17 @@ form.addEventListener("submit", async e => {
   const btn = $$(".submit", form)[0], label = btn.textContent;
   btn.disabled = true; btn.textContent = "Sending…"; $("fail").classList.remove("on");
   let sent = !!el.hp_extra.value; // only bots fill this in; send nothing
+  // Also save it to the admin portal's contact list. Where the site has no /api (GitHub Pages) this just fails quietly.
+  const stored = sent ? Promise.resolve(false) : fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, phone, email, city: val("city"), project: use, details: touched ? sizeText() : "", design: touched ? designText() : "",
+      message: [val("message"), saved.size && `Likes photos: ${savedText()}`].filter(Boolean).join("\n"), opted_in: el.opt_in.checked, attribution: window.chSource ? window.chSource() : null }) })
+    .then(r => r.ok).catch(() => false);
   if (!sent) try {
     // text/plain so the browser skips a preflight request, which Apps Script cannot answer
     const res = await fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(lead) });
     sent = res.ok && String((await res.json()).success) === "true";
   } catch (err) { /* shown below */ }
+  if (await stored) sent = true; // saved even if the email didn't go out
   btn.disabled = false; btn.textContent = label;
   if (!sent) return $("fail").classList.add("on");
   form.hidden = true; $("thanks").hidden = false; tray();

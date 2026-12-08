@@ -5,7 +5,9 @@ Public website plus a private admin portal (a simple CRM) for the business, host
 - **Website**: `public/` (home page with the 3D shed designer, gallery and quote form, plus landing pages)
 - **Admin portal**: `/admin`, a Next.js app
   - **Contacts**: every website quote request is saved automatically (and still emailed to carriagehousesheds@gmail.com), with whether the person **opted in** to being contacted (and when). Add phone, text and referral leads by hand. Search, filter and export to CSV.
-  - **Jobs**: schedule jobs with start and end dates. Each one is added to **Google Calendar** as an all-day event and kept up to date.
+  - **Leads**: every new contact waits in a to-do list until someone ticks **Reached out** or **crosses it off**. The dashboard shows who's been waiting longest.
+  - **Job tracker**: each job has Overview, Expenses and Payments tabs. On Expenses, take a photo of a receipt or pick one from Photos (or a PDF), and Claude lists every item on it as an expense on that job. Lines can be fixed, added or entered by hand.
+  - **Calendar**: a month view of scheduled jobs, plus a private feed anyone on the team can add to Google Calendar. Jobs can also be pushed to a shared Google Calendar (step 2 below).
   - **Finances**: quoted price, expenses by category, payments received, balance due and profit for each job, plus yearly totals on the dashboard.
   - **Users**: anyone can create an account, but they see nothing until an admin approves them.
 
@@ -17,6 +19,8 @@ Public website plus a private admin portal (a simple CRM) for the business, host
 | Database | RDS PostgreSQL 17, db.t4g.micro, encrypted, 7-day backups | `infra/stack.yml` |
 | Logins | Cognito user pool with the hosted sign-in page | `infra/stack.yml` |
 | Domain | Registered at Wix; DNS in Route 53 (Wix nameservers point to AWS). `carriagehousesheds.com` redirects to `www` | `sst.config.ts` |
+| Receipt photos | Private S3 bucket, encrypted; the app streams files to signed-in admins | `sst.config.ts` |
+| Receipt reading | Claude API (`claude-opus-5-5`), key in the `AnthropicApiKey` secret | `lib/receipts.ts` |
 | Database password | Secrets Manager (managed by RDS) | `infra/stack.yml` |
 
 The app's Lambda functions run outside a VPC, so the database accepts connections from the internet. It only allows TLS connections, the app checks the server's certificate (`lib/rds-ca.ts`), and the password is a generated secret. Moving the functions into a VPC (SST's `vpc` option, plus a NAT) would let the database go private. Roughly $18–20 a month.
@@ -54,10 +58,11 @@ npm run db:migrate
 4. Set `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`, `GOOGLE_CALENDAR_ID` and `GOOGLE_CALENDAR_TIMEZONE`.
 
 ### 3. Hosting (SST)
-`npm run sst -- …` runs SST with the `carriage` profile (see `scripts/sst.sh`). Non-secret settings live in `sst.config.ts`. Store the two secrets once per stage:
+`npm run sst -- …` runs SST with the `carriage` profile (see `scripts/sst.sh`). Non-secret settings live in `sst.config.ts`. Store the secrets once per stage:
 ```bash
 npm run sst -- secret set DatabaseUrl 'postgres://…' --stage production
 npm run sst -- secret set CognitoClientSecret '…' --stage production
+npm run sst -- secret set AnthropicApiKey 'sk-ant-…' --stage production   # optional: turns on receipt reading
 npm run sst -- deploy --stage production
 ```
 The production stage serves www.carriagehousesheds.com (and admin.carriagehousesheds.com), and SST creates its certificate and DNS records in Route 53. Other stages get only a CloudFront address; put it in the stack's `ExtraAppUrl` (step 1) so sign-in works there.

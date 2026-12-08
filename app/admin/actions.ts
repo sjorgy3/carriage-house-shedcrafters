@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/auth";
 import { db, insert, isUuid, row, update } from "@/lib/db";
 import { syncJobToCalendar, deleteCalendarEvent } from "@/lib/calendar";
 import { resetFeedKey } from "@/lib/calendar-feed";
+import { deleteReceiptFile } from "@/lib/receipts";
 import { CONTACT_STATUSES, EXPENSE_CATEGORIES, JOB_STATUSES, PAYMENT_METHODS, SOURCES, type Job } from "@/lib/constants";
 
 // ---------- helpers ----------
@@ -175,7 +176,7 @@ export async function updateJob(jobId: string, f: FormData) {
   const job = (await update<Job>("jobs", id(jobId), { ...jobFields(f), updated_at: now() }, "*")) ?? fail("Job not found");
   const calErr = await syncCalendar(job);
   revalidatePath("/admin/jobs");
-  revalidatePath(`/admin/jobs/${jobId}`);
+  refreshJob(jobId);
   if (calErr) redirect(`/admin/jobs/${jobId}?calendar=failed`);
 }
 
@@ -183,7 +184,7 @@ export async function resyncJob(jobId: string) {
   await requireAdmin();
   const job = (await row<Job>("select * from jobs where id = $1", [id(jobId)])) ?? fail("Job not found");
   const calErr = await syncCalendar(job);
-  revalidatePath(`/admin/jobs/${jobId}`);
+  refreshJob(jobId);
   redirect(`/admin/jobs/${jobId}?calendar=${calErr ? "failed" : "synced"}`);
 }
 
@@ -201,24 +202,66 @@ export async function deleteJob(jobId: string) {
 }
 
 // ---------- finances ----------
+const refreshJob = (jobId: string) => revalidatePath(`/admin/jobs/${jobId}`, "layout");
+
+/** Like amount, but allows a negative value for a discount or refund line ("-5" or "(5)"). */
+const signedAmount = (f: FormData, k: string) => {
+  const raw = String(f.get(k) ?? "").replace(/[$,\s]/g, "");
+  const negative = raw.startsWith("-") || (raw.startsWith("(") && raw.endsWith(")"));
+  const n = Number(raw.replace(/[-()]/g, ""));
+  return Number.isFinite(n) && n > 0 && n < 1e7 ? (negative ? -1 : 1) * Math.round(n * 100) / 100 : 0;
+};
+
+/** Adds an expense by hand, on its own or as a missed line on a receipt. */
 export async function addExpense(jobId: string, f: FormData) {
-  await requireAdmin();
-  const value = amount(f, "amount");
+  const { profile } = await requireAdmin();
+  const value = signedAmount(f, "amount");
   if (!value) fail("Enter an amount");
+  const receiptId = str(f, "receipt_id", 40);
   await insert("job_expenses", {
     job_id: id(jobId),
+    receipt_id: isUuid(receiptId) ? receiptId : null,
     spent_on: date(f, "spent_on") ?? undefined,
     category: pick(f, "category", EXPENSE_CATEGORIES, "materials"),
     description: str(f, "description", 300),
     amount: value,
+    added_by: profile.full_name || profile.email,
   });
-  revalidatePath(`/admin/jobs/${jobId}`);
+  refreshJob(jobId);
+}
+
+/** Saves a change to one line: description, category, amount or date. */
+export async function updateExpense(jobId: string, expenseId: string, f: FormData) {
+  await requireAdmin();
+  const changes: Record<string, unknown> = {};
+  if (f.has("description")) changes.description = str(f, "description", 300);
+  if (f.has("category")) changes.category = pick(f, "category", EXPENSE_CATEGORIES, "materials");
+  if (f.has("amount")) {
+    const v = signedAmount(f, "amount");
+    if (v) changes.amount = v;
+  }
+  if (f.has("spent_on") && date(f, "spent_on")) changes.spent_on = date(f, "spent_on");
+  const keys = Object.keys(changes);
+  if (!keys.length) return;
+  await db().query(
+    `update job_expenses set ${keys.map((k, i) => `${k} = $${i + 3}`).join(", ")} where id = $1 and job_id = $2`,
+    [id(expenseId), id(jobId), ...keys.map((k) => changes[k])],
+  );
+  refreshJob(jobId);
 }
 
 export async function deleteExpense(jobId: string, expenseId: string) {
   await requireAdmin();
   await db().query("delete from job_expenses where id = $1 and job_id = $2", [id(expenseId), id(jobId)]);
-  revalidatePath(`/admin/jobs/${jobId}`);
+  refreshJob(jobId);
+}
+
+/** Removes a receipt, its line items and the stored file. */
+export async function deleteReceipt(jobId: string, receiptId: string) {
+  await requireAdmin();
+  const r = await row<{ file_key: string }>("delete from receipts where id = $1 and job_id = $2 returning file_key", [id(receiptId), id(jobId)]);
+  if (r) await deleteReceiptFile(r.file_key).catch((e) => console.error("receipt file delete failed", e));
+  refreshJob(jobId);
 }
 
 export async function addPayment(jobId: string, f: FormData) {
@@ -232,13 +275,13 @@ export async function addPayment(jobId: string, f: FormData) {
     note: str(f, "note", 300),
     amount: value,
   });
-  revalidatePath(`/admin/jobs/${jobId}`);
+  refreshJob(jobId);
 }
 
 export async function deletePayment(jobId: string, paymentId: string) {
   await requireAdmin();
   await db().query("delete from job_payments where id = $1 and job_id = $2", [id(paymentId), id(jobId)]);
-  revalidatePath(`/admin/jobs/${jobId}`);
+  refreshJob(jobId);
 }
 
 // ---------- users ----------

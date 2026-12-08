@@ -4,7 +4,7 @@ import { rows } from "@/lib/db";
 import { day, money } from "@/lib/format";
 import { JOB_STATUSES, label } from "@/lib/constants";
 
-export const metadata = { title: "Jobs" };
+export const metadata = { title: "Job tracker" };
 
 type Row = {
   id: string; title: string; status: string; start_date: string | null; end_date: string | null; quoted_amount: number;
@@ -31,7 +31,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ s
   return (
     <div className="stack-lg">
       <div className="page-head">
-        <h1>Jobs</h1>
+        <h1>Job tracker</h1>
         <div className="actions"><Link href="/admin/jobs/new" className="btn btn-copper">New job</Link></div>
       </div>
 
@@ -48,7 +48,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ s
       </section>
 
       <div className="table jobs">
-        <div className="tr th"><span>Job</span><span>Dates</span><span>Status</span><span>Quoted</span><span>Paid</span><span>Profit</span></div>
+        <div className="tr th"><span>Job</span><span>Dates</span><span>Status</span><span>Quoted</span><span>Spent</span><span>Profit</span></div>
         {jobs.map((j) => {
           const profit = j.quoted_amount - j.spent;
           return (
@@ -57,7 +57,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ s
               <span data-l="Dates" className="muted">{j.start_date ? day(j.start_date) : "Not scheduled"}</span>
               <span data-l="Status"><span className={`pill ${j.status}`}>{label(j.status)}</span></span>
               <span data-l="Quoted">{money(j.quoted_amount)}</span>
-              <span data-l="Paid">{money(j.paid)}</span>
+              <span data-l="Spent">{money(j.spent)}</span>
               <span data-l="Profit" className={profit < 0 ? "neg" : ""}>{money(profit)}</span>
             </Link>
           );

@@ -6,6 +6,10 @@
 
 declare module "sst" {
   export interface Resource {
+    "AnthropicApiKey": {
+      "type": "sst.sst.Secret"
+      "value": string
+    }
     "CognitoClientSecret": {
       "type": "sst.sst.Secret"
       "value": string
@@ -13,6 +17,10 @@ declare module "sst" {
     "DatabaseUrl": {
       "type": "sst.sst.Secret"
       "value": string
+    }
+    "Receipts": {
+      "name": string
+      "type": "sst.aws.Bucket"
     }
     "Site": {
       "type": "sst.aws.Nextjs"

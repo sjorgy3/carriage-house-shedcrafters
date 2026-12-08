@@ -81,6 +81,35 @@ aws cognito-idp admin-create-user --profile carriage --region us-west-2 \
 ```
 Emails listed in `ADMIN_EMAILS` get full access on first sign-in. Anyone else waits until an admin clicks **Make admin** on the **Users** page. People can also choose **Create an account** at `/admin/login` themselves, and they wait for approval the same way.
 
+## Connecting ad accounts (Marketing → Ad accounts)
+
+Spend, clicks and conversions are pulled from Google Ads, Google Analytics (GA4) and Meta every night at
+4 am Mountain (the `AdSync` cron calls `/api/cron/ad-sync` with `CronSecret`), and whenever someone presses
+**Sync now**. Access is read-only. Tokens are stored encrypted in the `settings` table.
+
+**Google (Ads + Analytics), one-time setup:**
+1. In Google Cloud, create a project. Enable the **Google Ads API**, **Google Analytics Data API** and
+   **Google Analytics Admin API**.
+2. Set up the OAuth consent screen (External, published). Then create an **OAuth client ID** (Web application) with
+   these redirect URIs:
+   - `https://www.carriagehousesheds.com/admin/connect/google/callback`
+   - `https://admin.carriagehousesheds.com/admin/connect/google/callback`
+3. Get a Google Ads **developer token**. You'll find it in a Google Ads *manager* account under Tools → API Center.
+   Apply for Basic access. Approval takes a few days, and test-only tokens can't read real accounts.
+4. Save the values:
+   ```bash
+   npm run sst -- secret set GoogleOAuthClientId <id> --stage production
+   npm run sst -- secret set GoogleOAuthClientSecret <secret> --stage production
+   npm run sst -- secret set GoogleAdsDeveloperToken <token> --stage production
+   npm run sst -- deploy --stage production
+   ```
+5. On the Marketing page, press **Connect Google**, sign in with an account that can see the ads account and the
+   Analytics property, then pick both.
+
+**Meta (Facebook/Instagram):** in Meta Business Settings → Users → System users, create a system user. Give it
+the ad account, then generate a token with `ads_read`. On the Marketing page, paste the ad account ID
+(`act_…`) and the token.
+
 ## Tests
 
 `npm test` builds the app and runs about 90 automated tests against a throwaway Postgres database (Homebrew's `postgresql@18`, or `TEST_DATABASE_URL`). Nothing touches the real database, email, Google or AWS:

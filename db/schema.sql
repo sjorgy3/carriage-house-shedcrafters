@@ -176,3 +176,42 @@ create table if not exists ad_spend (
   added_by text,
   unique (month, channel)
 );
+
+-- ---------- Ad platforms (synced nightly from Google Ads, Meta and Google Analytics) ----------
+-- One row per campaign per day, as the ad platform reports it.
+create table if not exists ad_daily (
+  day date not null,
+  channel text not null check (channel in ('google_ads', 'meta_ads')),
+  campaign_id text not null,
+  campaign text,
+  impressions int not null default 0,
+  clicks int not null default 0,
+  cost numeric(12,2) not null default 0,
+  conversions numeric(10,2) not null default 0,  -- what the ad platform counts as a conversion
+  synced_at timestamptz not null default now(),
+  primary key (day, channel, campaign_id)
+);
+
+-- Google Analytics' own daily numbers, by its channel groups (Paid Search, Organic Search...).
+create table if not exists ga_daily (
+  day date not null,
+  channel_group text not null,
+  sessions int not null default 0,
+  users int not null default 0,
+  engaged_sessions int not null default 0,
+  key_events numeric(10,2) not null default 0,
+  synced_at timestamptz not null default now(),
+  primary key (day, channel_group)
+);
+
+-- Each sync attempt, so the Marketing page can say when data last came in or what went wrong.
+create table if not exists sync_runs (
+  id bigserial primary key,
+  source text not null,                  -- google_ads, meta_ads, ga4
+  started_at timestamptz not null default now(),
+  finished_at timestamptz,
+  ok boolean,
+  rows int,
+  message text
+);
+create index if not exists sync_runs_source_idx on sync_runs (source, started_at desc);

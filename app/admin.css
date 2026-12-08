@@ -337,3 +337,15 @@ h3.small { font-size: .85rem; margin: 6px 0 0; color: var(--ink-2); }
   .table.mk .tr > span:first-child { grid-column: 1 / -1; }
   .trend { height: 110px; gap: 1px; }
 }
+.connections { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.conn { border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 8px; align-content: start; }
+.connect-form label { display: grid; gap: 4px; font-size: .88rem; font-weight: 500; }
+.connect-form input, .connect-form select { padding: 9px 10px; font-size: .93rem; min-width: 0; }
+.ok-text { color: var(--green); }
+.table.mk.campaigns .tr { grid-template-columns: 2fr repeat(7, 1fr); }
+.table.mk.ga .tr { grid-template-columns: 2fr repeat(4, 1fr); }
+@media (max-width: 720px) {
+  .connections { grid-template-columns: 1fr; }
+  .connect-form input, .connect-form select { font-size: 16px; min-height: 44px; }
+  .table.mk.campaigns .tr, .table.mk.ga .tr { grid-template-columns: 1fr 1fr; }
+}

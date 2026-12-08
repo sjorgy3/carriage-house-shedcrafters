@@ -56,14 +56,18 @@ export async function summary(since: string): Promise<Summary> {
   };
 }
 
-/** Ad spend in the range. Each month's amount is spread evenly over its days. */
+/** Ad spend in the range: synced from the ad platforms where connected, otherwise what was typed in
+ *  on the Marketing page (each month's amount spread evenly over its days). */
 export function spendByChannel(since: string) {
-  return rows<{ channel: Channel; spend: number }>(
-    `select channel,
+  return rows<{ channel: Channel; spend: number; synced: boolean }>(
+    `with synced as (select channel, sum(cost) as spend from ad_daily where day >= $1::date group by channel),
+          typed as (select channel,
             round(sum(amount * greatest(0, least(month_end, current_date + 1) - greatest(month, $1::date))::numeric / (month_end - month)), 2) as spend
        from (select channel, amount, month, (month + interval '1 month')::date as month_end from ad_spend) a
       where month_end > $1::date
-      group by channel`, [since]);
+      group by channel)
+     select coalesce(s.channel, t.channel) as channel, coalesce(s.spend, t.spend) as spend, s.channel is not null as synced
+       from synced s full join typed t on t.channel = s.channel`, [since]);
 }
 
 export const channelName = (c: string) => CHANNELS[c as Channel] ?? c;

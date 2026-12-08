@@ -20,6 +20,15 @@ export function appUrl(requestUrl: string) {
   return (process.env.APP_URL || new URL(requestUrl).origin).replace(/\/$/, "");
 }
 
+/** The address the visitor used (CloudFront passes it in x-forwarded-host). For links back to us. */
+export function requestOrigin(req: Request) {
+  if (process.env.APP_URL) return process.env.APP_URL.replace(/\/$/, "");
+  const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
+  if (!host) return new URL(req.url).origin;
+  const proto = req.headers.get("x-forwarded-proto") || (host.startsWith("localhost") ? "http" : "https");
+  return `${proto.split(",")[0]}://${host.split(",")[0]}`;
+}
+
 export type Tokens = { id_token: string; access_token: string; refresh_token?: string; expires_in: number };
 
 /** Calls Cognito's token endpoint (code exchange or refresh). Returns null if Cognito says no. */

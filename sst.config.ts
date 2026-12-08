@@ -19,6 +19,13 @@ export default $config({
     const cognitoClientSecret = new sst.Secret("CognitoClientSecret");
     // Claude API key for reading receipts. Until it's set, receipts are saved and items are entered by hand.
     const anthropicApiKey = new sst.Secret("AnthropicApiKey", "not-set");
+    // Reading ad numbers: a Google Cloud OAuth client (Google Ads + Analytics) and a Google Ads
+    // developer token. Until they're set, the Marketing page explains how to connect.
+    const googleOAuthClientId = new sst.Secret("GoogleOAuthClientId", "not-set");
+    const googleOAuthClientSecret = new sst.Secret("GoogleOAuthClientSecret", "not-set");
+    const googleAdsDeveloperToken = new sst.Secret("GoogleAdsDeveloperToken", "not-set");
+    // Lets the nightly job call the site, and encrypts saved ad tokens. Random; set once.
+    const cronSecret = new sst.Secret("CronSecret");
 
     // Receipt photos and PDFs. Private; the app streams them to signed-in admins.
     const receipts = new sst.aws.Bucket("Receipts");
@@ -42,6 +49,10 @@ export default $config({
         DATABASE_URL: databaseUrl.value,
         COGNITO_CLIENT_SECRET: cognitoClientSecret.value,
         ANTHROPIC_API_KEY: anthropicApiKey.value,
+        GOOGLE_OAUTH_CLIENT_ID: googleOAuthClientId.value,
+        GOOGLE_OAUTH_CLIENT_SECRET: googleOAuthClientSecret.value,
+        GOOGLE_ADS_DEVELOPER_TOKEN: googleAdsDeveloperToken.value,
+        CRON_SECRET: cronSecret.value,
         RECEIPTS_BUCKET: receipts.name,
         COGNITO_DOMAIN: "https://carriage-house-sheds-admin.auth.us-west-2.amazoncognito.com",
         COGNITO_USER_POOL_ID: "us-west-2_tbR1MxemT",
@@ -49,6 +60,17 @@ export default $config({
         ADMIN_EMAILS: "carriagehousesheds@gmail.com,spencercjorgensen@gmail.com,clayton.jorgensen@gmail.com,bryce.jorgensen63@gmail.com",
         GOOGLE_CALENDAR_TIMEZONE: "America/Denver",
         ...(process.env.APP_URL ? { APP_URL: process.env.APP_URL } : {}),
+      },
+    });
+
+    // Every night, pull the last 30 days from Google Ads, Meta and Google Analytics
+    new sst.aws.CronV2("AdSync", {
+      schedule: "cron(0 4 * * ? *)",
+      timezone: "America/Denver",
+      function: {
+        handler: "jobs/ad-sync.handler",
+        timeout: "90 seconds",
+        environment: { SITE_URL: isProd ? "https://www.carriagehousesheds.com" : site.url, CRON_SECRET: cronSecret.value },
       },
     });
 

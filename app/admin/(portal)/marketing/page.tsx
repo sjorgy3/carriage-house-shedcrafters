@@ -4,8 +4,11 @@ import { rows } from "@/lib/db";
 import { ago, money, today } from "@/lib/format";
 import { AD_CHANNELS, CHANNELS } from "@/lib/marketing";
 import { LEAD_CHANNEL, RANGES, channelName, duration, pct, sinceFor, spendByChannel, summary, type Range } from "@/lib/marketing-data";
-import { deleteAdSpend, saveAdSpend } from "../../actions";
+import { chooseGoogleAccounts, deleteAdSpend, disconnectAds, saveAdSpend } from "../../actions";
 import ConfirmButton from "../../components/ConfirmButton";
+import MetaConnect from "../../components/MetaConnect";
+import SyncButton from "../../components/SyncButton";
+import { connections, listGa4Properties, listGoogleAdsAccounts, type AdsAccount } from "@/lib/ads/sync";
 
 export const metadata = { title: "Marketing" };
 
@@ -18,6 +21,14 @@ type LeadDay = { bucket: string; leads: number };
 type LeadRow = { id: string; name: string; created_at: string; ch: string; utm_campaign: string | null; landing_page: string | null; project: string | null };
 type ScrollRow = { band: number; n: number };
 type LastTap = { label: string; n: number };
+type CampaignRow = { channel: string; campaign_id: string; campaign: string | null; impressions: number; clicks: number; cost: number; conversions: number; leads: number };
+type GaGroup = { channel_group: string; sessions: number; users: number; engaged: number; key_events: number };
+const SOURCE_NAMES: Record<string, string> = { google_ads: "Google Ads", ga4: "Google Analytics", meta_ads: "Meta ads" };
+const ERRORS: Record<string, string> = {
+  "google-setup": "Google sign-in isn't set up on the server yet. See the steps below.",
+  "google-denied": "Google access wasn't allowed. Try again and choose Allow.",
+  "google-expired": "That Google sign-in took too long. Try again.",
+};
 
 const TARGETS: Record<string, string> = {
   call: "Call", text: "Text", quote: "Quote form", designer: "3D designer", gallery: "Photos",
@@ -28,7 +39,7 @@ const PAGE_NAMES: Record<string, string> = {
 };
 const pageName = (p: string | null) => (p ? PAGE_NAMES[p] ?? PAGE_NAMES[`${p}/`] ?? p : "—");
 
-export default async function Marketing({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
+export default async function Marketing({ searchParams }: { searchParams: Promise<{ d?: string; connected?: string; error?: string }> }) {
   await requireAdmin();
   const sp = await searchParams;
   const range: Range = sp.d && sp.d in RANGES ? (sp.d as Range) : "30";
@@ -36,6 +47,23 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
   const weekly = range === "365" || range === "90";
   const unit = weekly ? "week" : "day";
 
+  const conn = await connections();
+  const needsChoice = conn.googleConnected && (!conn.adsCustomer || !conn.gaProperty);
+  const [adsAccounts, gaProps] = needsChoice
+    ? await Promise.all([listGoogleAdsAccounts().catch(() => [] as AdsAccount[]), listGa4Properties().catch(() => [])])
+    : [[] as AdsAccount[], [] as { id: string; name: string }[]];
+  const [campaigns, gaGroups] = await Promise.all([
+    rows<CampaignRow>(
+      `with a as (select channel, campaign_id, max(campaign) as campaign, sum(impressions) as impressions, sum(clicks) as clicks,
+                         sum(cost) as cost, sum(conversions) as conversions
+                    from ad_daily where day >= $1::date group by channel, campaign_id)
+       select a.*, (select count(*) from contacts c where c.created_at >= $1 and c.channel = a.channel
+                     and (c.utm_campaign = a.campaign_id or c.utm_campaign = a.campaign)) as leads
+         from a order by cost desc, clicks desc limit 30`, [since]),
+    rows<GaGroup>(
+      `select channel_group, sum(sessions) as sessions, sum(users) as users, sum(engaged_sessions) as engaged, sum(key_events) as key_events
+         from ga_daily where day >= $1::date group by 1 order by 2 desc`, [since]),
+  ]);
   const [s, byChannel, leadsByChannel, wonByChannel, spend, pages, clicks, targets, sources, days, leadDays, recent, scrolls, lastTaps, devices, spendRows] = await Promise.all([
     summary(since),
     rows<ChannelRow>(
@@ -169,6 +197,9 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
         {(Object.keys(RANGES) as Range[]).map((r) => <Link key={r} href={`/admin/marketing?d=${r}`} className={r === range ? "on" : ""}>{RANGES[r]}</Link>)}
       </nav>
 
+      {sp.connected && <p className="notice">Connected to {sp.connected === "google" ? "Google" : "Meta"}. The numbers below now include what the ad platforms report.</p>}
+      {sp.error && <p className="error">{ERRORS[sp.error] ?? sp.error}</p>}
+
       <section className="stats">
         <div className="stat"><small>People who visited</small><b>{s.visitors}</b><span className="muted small">{s.visits} visits · {pct(s.mobile_visitors, s.visitors)} on phones</span></div>
         <div className="stat"><small>Quote requests</small><b>{s.web_leads}</b><span className="muted small">{s.leads} leads in all</span></div>
@@ -222,6 +253,47 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
           {!channels.length && <p className="muted pad">Nothing in this period yet.</p>}
         </div>
       </section>
+
+      {campaigns.length > 0 && (
+        <section className="card stack" id="campaigns">
+          <h2>Ad campaigns</h2>
+          <p className="muted small">From Google Ads and Meta. Click rate is clicks ÷ times the ad was shown. Leads are quote requests we could tie to the campaign.</p>
+          <div className="table mk campaigns">
+            <div className="tr th"><span>Campaign</span><span>Shown</span><span>Clicks</span><span>Click rate</span><span>Spent</span><span>Cost per click</span><span>Platform conversions</span><span>Our leads</span></div>
+            {campaigns.map((c) => (
+              <div key={`${c.channel}-${c.campaign_id}`} className="tr">
+                <span data-l="Campaign"><b>{c.campaign || c.campaign_id}</b><span className="muted small">{channelName(c.channel)}</span></span>
+                <span data-l="Shown">{c.impressions.toLocaleString()}</span>
+                <span data-l="Clicks">{c.clicks.toLocaleString()}</span>
+                <span data-l="Click rate">{c.impressions ? `${((c.clicks / c.impressions) * 100).toFixed(1)}%` : "—"}</span>
+                <span data-l="Spent">{money(c.cost)}</span>
+                <span data-l="Cost per click">{c.clicks ? money(c.cost / c.clicks) : "—"}</span>
+                <span data-l="Platform conversions">{c.conversions ? Number(c.conversions.toFixed(1)) : "—"}</span>
+                <span data-l="Our leads">{c.leads ? <>{c.leads} <span className="muted small">({money(c.cost / c.leads)} each)</span></> : "—"}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {gaGroups.length > 0 && (
+        <section className="card stack" id="google-analytics">
+          <h2>Google Analytics</h2>
+          <p className="muted small">Google&apos;s own count of visits, by its channel groups. It counts a little differently from ours, so the totals won&apos;t match exactly.</p>
+          <div className="table mk ga">
+            <div className="tr th"><span>Channel</span><span>Visits</span><span>People</span><span>Engaged</span><span>Key events</span></div>
+            {gaGroups.map((g) => (
+              <div key={g.channel_group} className="tr">
+                <span data-l="Channel"><b>{g.channel_group}</b></span>
+                <span data-l="Visits">{g.sessions.toLocaleString()}</span>
+                <span data-l="People">{g.users.toLocaleString()}</span>
+                <span data-l="Engaged">{pct(g.engaged, g.sessions)}</span>
+                <span data-l="Key events">{g.key_events ? Number(g.key_events.toFixed(1)) : "—"}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="two-col">
         <section className="card stack">
@@ -344,7 +416,7 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
 
         <section className="card stack">
           <h2>Ad spend</h2>
-          <p className="muted small">Enter what each ad account spent per month (from the Google Ads or Meta bill). It&apos;s used for cost per lead above.</p>
+          <p className="muted small">Connected ad accounts fill this in by themselves. For anything not connected, enter what it spent per month (from the bill).</p>
           <form action={saveAdSpend} className="spend-form">
             <input name="month" type="month" defaultValue={month} aria-label="Month" required />
             <select name="channel" aria-label="Ad account">{AD_CHANNELS.map((c) => <option key={c} value={c}>{CHANNELS[c]}</option>)}</select>
@@ -365,13 +437,67 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
         </section>
       </div>
 
-      <section className="card stack">
-        <h2>Google&apos;s own reports</h2>
-        <p className="muted small">The site also reports to Google Analytics and Google Ads. Calls to the forwarding number Google shows on the site (and how long they lasted) are only in Google Ads.</p>
+      <section className="card stack" id="connections">
+        <div className="card-head"><h2>Ad accounts</h2>{(conn.googleConnected || conn.metaConnected) && <SyncButton />}</div>
+        <p className="muted small">Connected accounts sync every night at 4 am (the last 30 days). Access is read-only: nothing here can change your ads or spend money.</p>
+        <div className="connections">
+          <div className="conn">
+            <b>Google Ads &amp; Google Analytics</b>
+            {!conn.googleReady ? (
+              <p className="muted small">Not set up on the server yet. Spencer needs to add the Google sign-in settings (see the README, &ldquo;Connecting ad accounts&rdquo;).</p>
+            ) : conn.googleConnected ? (
+              <>
+                <p className="small">Connected{conn.googleBy ? ` by ${conn.googleBy}` : ""}. Ads account {conn.adsCustomer ? <b>{conn.adsCustomer.replace(/(\d{3})(\d{3})(\d{4})/, "$1-$2-$3")}</b> : "not picked"} · Analytics property {conn.gaProperty ? <b>{conn.gaProperty}</b> : "not picked"}</p>
+                {!conn.googleAdsReady && <p className="muted small">Google Ads needs a developer token on the server before its numbers can come in. Analytics works without it.</p>}
+                {needsChoice && (adsAccounts.length > 0 || gaProps.length > 0) && (
+                  <form action={chooseGoogleAccounts} className="stack connect-form">
+                    {adsAccounts.length > 0 && !conn.adsCustomer && (
+                      <label>Google Ads account<select name="ads">{adsAccounts.map((a) => <option key={a.id} value={`${a.id}:${a.loginId ?? ""}`}>{a.name} ({a.id})</option>)}</select></label>
+                    )}
+                    {gaProps.length > 0 && !conn.gaProperty && (
+                      <label>Analytics property<select name="ga4">{gaProps.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
+                    )}
+                    <button className="btn btn-copper">Use these</button>
+                  </form>
+                )}
+                <form action={disconnectAds.bind(null, "google")}><ConfirmButton className="link small" message="Disconnect Google? Numbers already synced stay.">Disconnect</ConfirmButton></form>
+              </>
+            ) : (
+              <>
+                <p className="muted small">Sign in with the Google account that runs the ads (Clayton&apos;s) and choose Allow.</p>
+                <a className="btn btn-copper" href="/admin/connect/google">Connect Google</a>
+              </>
+            )}
+          </div>
+          <div className="conn">
+            <b>Facebook &amp; Instagram ads (Meta)</b>
+            {conn.metaConnected ? (
+              <>
+                <p className="small">Connected to <b>{conn.metaAccount}</b>{conn.metaBy ? ` by ${conn.metaBy}` : ""}.</p>
+                <form action={disconnectAds.bind(null, "meta")}><ConfirmButton className="link small" message="Disconnect Meta? Numbers already synced stay.">Disconnect</ConfirmButton></form>
+              </>
+            ) : (
+              <>
+                <p className="muted small">In Meta Business Settings → System users, make a token with <code>ads_read</code> for the ad account, then paste it here.</p>
+                <MetaConnect />
+              </>
+            )}
+          </div>
+        </div>
+        {conn.lastRuns.length > 0 && (
+          <ul className="mini">
+            {conn.lastRuns.map((r) => (
+              <li key={r.source}>
+                <span>{SOURCE_NAMES[r.source] ?? r.source} · last sync {ago(r.started_at)}</span>
+                {r.ok ? <b className="ok-text">{r.rows} rows</b> : r.ok === false ? <b className="neg small">{r.message}</b> : <b className="muted">running…</b>}
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="actions wrap">
-          <a className="btn btn-line" href="https://ads.google.com/" target="_blank" rel="noopener">Google Ads</a>
-          <a className="btn btn-line" href="https://analytics.google.com/" target="_blank" rel="noopener">Google Analytics</a>
-          <a className="btn btn-line" href="https://business.google.com/" target="_blank" rel="noopener">Google Business Profile</a>
+          <a className="btn btn-line btn-sm" href="https://ads.google.com/" target="_blank" rel="noopener">Open Google Ads</a>
+          <a className="btn btn-line btn-sm" href="https://analytics.google.com/" target="_blank" rel="noopener">Open Google Analytics</a>
+          <a className="btn btn-line btn-sm" href="https://adsmanager.facebook.com/" target="_blank" rel="noopener">Open Meta Ads Manager</a>
         </div>
       </section>
     </div>

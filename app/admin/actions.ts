@@ -8,6 +8,7 @@ import { db, insert, isUuid, row, update } from "@/lib/db";
 import { syncJobToCalendar, deleteCalendarEvent } from "@/lib/calendar";
 import { resetFeedKey } from "@/lib/calendar-feed";
 import { AD_CHANNELS } from "@/lib/marketing";
+import { chooseGoogleAds, connectMeta, disconnect, setSetting, syncAll } from "@/lib/ads/sync";
 import { deleteReceiptFile } from "@/lib/receipts";
 import { CONTACT_STATUSES, EXPENSE_CATEGORIES, JOB_STATUSES, PAYMENT_METHODS, SOURCES, type Job } from "@/lib/constants";
 
@@ -322,4 +323,49 @@ export async function deleteAdSpend(spendId: string) {
   await db().query("delete from ad_spend where id = $1", [id(spendId)]);
   revalidatePath("/admin/marketing");
   revalidatePath("/admin");
+}
+
+// ---------- ad platform connections ----------
+const who = (p: { full_name: string | null; email: string }) => p.full_name || p.email;
+
+export async function syncAdsNow() {
+  await requireAdmin();
+  await syncAll(30);
+  revalidatePath("/admin/marketing");
+  revalidatePath("/admin");
+}
+
+export type MetaFormState = { error: string; account: string } | null;
+export async function saveMetaConnection(_prev: MetaFormState, f: FormData): Promise<MetaFormState> {
+  const { profile } = await requireAdmin();
+  const account = String(f.get("account") ?? "").trim();
+  try {
+    await connectMeta(String(f.get("token") ?? "").trim(), account, who(profile));
+  } catch (e) {
+    // keep the account ID filled in so only the token needs fixing
+    return { error: e instanceof Error ? e.message : "Couldn't connect to Meta.", account };
+  }
+  await syncAll(90);
+  revalidatePath("/admin/marketing");
+  return null;
+}
+
+export async function chooseGoogleAccounts(f: FormData) {
+  await requireAdmin();
+  const ads = String(f.get("ads") ?? "");
+  if (ads) {
+    const [id, loginId] = ads.split(":");
+    await chooseGoogleAds(id, loginId || null);
+  }
+  const ga = String(f.get("ga4") ?? "").replace(/\D/g, "");
+  if (ga) await setSetting("ga4_property_id", ga);
+  await syncAll(90);
+  revalidatePath("/admin/marketing");
+}
+
+export async function disconnectAds(which: "google" | "meta") {
+  await requireAdmin();
+  if (which !== "google" && which !== "meta") fail("Unknown connection");
+  await disconnect(which);
+  revalidatePath("/admin/marketing");
 }

@@ -14,7 +14,23 @@ declare module "sst" {
       "type": "sst.sst.Secret"
       "value": string
     }
+    "CronSecret": {
+      "type": "sst.sst.Secret"
+      "value": string
+    }
     "DatabaseUrl": {
+      "type": "sst.sst.Secret"
+      "value": string
+    }
+    "GoogleAdsDeveloperToken": {
+      "type": "sst.sst.Secret"
+      "value": string
+    }
+    "GoogleOAuthClientId": {
+      "type": "sst.sst.Secret"
+      "value": string
+    }
+    "GoogleOAuthClientSecret": {
       "type": "sst.sst.Secret"
       "value": string
     }

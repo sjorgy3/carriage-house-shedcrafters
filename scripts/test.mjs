@@ -13,6 +13,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pg from "pg";
+import { FAKE, startFakeAds } from "../tests/support/fake-ads.mjs";
 
 const args = process.argv.slice(2);
 const noBuild = args.includes("--no-build");
@@ -49,7 +50,11 @@ const run = (cmd, argv, env) => new Promise((resolve) => {
 });
 
 let code = 1;
+let fake = null;
 try {
+  const fakePort = String(Number(PORT) + 1);
+  fake = await startFakeAds(fakePort);
+  const fakeUrl = `http://localhost:${fakePort}`;
   const url = await startDb();
   const client = new pg.Client({ connectionString: url });
   await client.connect();
@@ -77,9 +82,23 @@ try {
     TEST_BASE_URL: `http://localhost:${PORT}`,
     TEST_PORT: PORT,
     NEXT_TELEMETRY_DISABLED: "1",
+    // Ad platforms: the fake servers in tests/support/fake-ads.mjs
+    GOOGLE_OAUTH_AUTH_URL: `${fakeUrl}/google/auth`,
+    GOOGLE_OAUTH_TOKEN_URL: `${fakeUrl}/google/token`,
+    GOOGLE_ADS_API_BASE: `${fakeUrl}/ads`,
+    GA4_DATA_API_BASE: `${fakeUrl}/gadata`,
+    GA4_ADMIN_API_BASE: `${fakeUrl}/gaadmin`,
+    META_GRAPH_BASE: `${fakeUrl}/meta`,
+    GOOGLE_OAUTH_CLIENT_ID: FAKE.googleClient,
+    GOOGLE_OAUTH_CLIENT_SECRET: FAKE.googleSecret,
+    GOOGLE_ADS_DEVELOPER_TOKEN: FAKE.devToken,
+    CRON_SECRET: randomUUID() + randomUUID(),
+    FAKE_ADS_URL: fakeUrl,
   };
   // Keep real services out of tests
   for (const k of ["ANTHROPIC_API_KEY", "RECEIPTS_BUCKET", "GOOGLE_SERVICE_ACCOUNT_EMAIL", "GOOGLE_PRIVATE_KEY", "GOOGLE_CALENDAR_ID", "APP_URL", "AWS_PROFILE", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"]) delete env[k];
+  // next start reports its own default port (3000) to the app, so say where it really is
+  env.APP_URL = `http://localhost:${PORT}`;
 
   const wantsBrowserOrApi = !pwArgs.some((a) => a === "--project=unit");
   if (!wantsBrowserOrApi) env.SKIP_WEBSERVER = "1";
@@ -93,6 +112,7 @@ try {
   console.error(e instanceof Error ? e.message : e);
   code = code || 1;
 } finally {
+  fake?.close();
   stopDb();
 }
 process.exit(code);

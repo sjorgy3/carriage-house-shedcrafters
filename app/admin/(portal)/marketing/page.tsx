@@ -449,7 +449,7 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
             ) : conn.googleConnected ? (
               <>
                 <p className="small">Connected{conn.googleBy ? ` by ${conn.googleBy}` : ""}. Ads account {conn.adsCustomer ? <b>{conn.adsCustomer.replace(/(\d{3})(\d{3})(\d{4})/, "$1-$2-$3")}</b> : "not picked"} · Analytics property {conn.gaProperty ? <b>{conn.gaProperty}</b> : "not picked"}</p>
-                {!conn.googleAdsReady && <p className="muted small">Google Ads spend, clicks and quote forms come in through Google Analytics (it&apos;s linked to the Ads account). Calls made straight from an ad (not through the website) only show up once the server has a Google Ads developer token.</p>}
+                {!conn.adsCustomer && <p className="muted small">Google Ads spend, clicks and quote forms come in through Google Analytics (it&apos;s linked to the Ads account). Calls made straight from an ad (not through the website) show up once the Google Cloud project has Google Ads API access and the Ads account is picked here.</p>}
                 {needsChoice && (adsAccounts.length > 0 || gaProps.length > 0) && (
                   <form action={chooseGoogleAccounts} className="stack connect-form">
                     {adsAccounts.length > 0 && !conn.adsCustomer && (

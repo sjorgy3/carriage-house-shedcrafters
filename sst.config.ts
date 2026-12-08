@@ -19,8 +19,9 @@ export default $config({
     const cognitoClientSecret = new sst.Secret("CognitoClientSecret");
     // Claude API key for reading receipts. Until it's set, receipts are saved and items are entered by hand.
     const anthropicApiKey = new sst.Secret("AnthropicApiKey", "not-set");
-    // Reading ad numbers: a Google Cloud OAuth client (Google Ads + Analytics) and a Google Ads
-    // developer token. Until they're set, the Marketing page explains how to connect.
+    // Reading ad numbers: a Google Cloud OAuth client (Google Ads + Analytics). Until it's set, the
+    // Marketing page explains how to connect. Developer tokens were retired by Google (Sep 2026); the
+    // secret is optional and only sent if set.
     const googleOAuthClientId = new sst.Secret("GoogleOAuthClientId", "not-set");
     const googleOAuthClientSecret = new sst.Secret("GoogleOAuthClientSecret", "not-set");
     const googleAdsDeveloperToken = new sst.Secret("GoogleAdsDeveloperToken", "not-set");

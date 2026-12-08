@@ -69,7 +69,7 @@ type Ga4Report = { rows?: { dimensionValues?: { value?: string }[]; metricValues
 const NO_CAMPAIGN = new Set(["", "(not set)", "(none)", "0"]);
 
 /** Google Ads numbers as Google Analytics reports them (the GA4 property is linked to the Ads account),
- *  for when the Google Ads API can't be used yet (no developer token, or one not yet approved).
+ *  for when the Google Ads API can't be used yet (the Cloud project has no Ads API access level yet).
  *  Both reports use dimensions [date, sessionGoogleAdsCampaignId, sessionGoogleAdsCampaignName].
  *  `costs` has metrics [advertiserAdImpressions, advertiserAdClicks, advertiserAdCost];
  *  `keyEvents` has [keyEvents] (quote forms and calls marked as key events in Analytics). */

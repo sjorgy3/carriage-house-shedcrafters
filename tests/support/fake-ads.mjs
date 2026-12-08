@@ -6,7 +6,7 @@ const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
 const state = { fail: new Set() }; // POST /control/fail?what=ads|ga|meta, /control/reset
 
 export const FAKE = {
-  googleClient: "test-google-client", googleSecret: "test-google-secret", devToken: "test-dev-token",
+  googleClient: "test-google-client", googleSecret: "test-google-secret",
   refresh: "refresh-token-123", access: "access-token-123", customer: "1234567890", manager: "9990001111",
   property: "424242", metaAccount: "555000", metaToken: "EAAB-test-token-that-is-long-enough",
 };
@@ -43,8 +43,9 @@ export function startFakeAds(port) {
 
     // Google Ads
     if (p.startsWith("/ads/")) {
-      if (!bearer || req.headers["developer-token"] !== FAKE.devToken) return json(res, 401, { error: { message: "Request is missing required authentication credential." } });
-      if (state.fail.has("ads")) return json(res, 403, { error: { message: "fake", details: [{ errors: [{ message: "The developer token is not approved." }] }] } });
+      // Developer tokens were retired (Sep 2026): access comes from the OAuth client's Cloud project
+      if (!bearer) return json(res, 401, { error: { message: "Request is missing required authentication credential." } });
+      if (state.fail.has("ads")) return json(res, 403, { error: { message: "fake", details: [{ errors: [{ message: "The Google Cloud project has no access level for the Google Ads API." }] }] } });
       if (p === "/ads/customers:listAccessibleCustomers") return json(res, 200, { resourceNames: [`customers/${FAKE.manager}`] });
       const m = p.match(/^\/ads\/customers\/(\d+)\/googleAds:searchStream$/);
       if (m && req.method === "POST") {

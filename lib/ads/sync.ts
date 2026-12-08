@@ -21,11 +21,16 @@ export const GOOGLE_SCOPES = ["https://www.googleapis.com/auth/adwords", "https:
 const usable = (v: string) => Boolean(v) && v !== "not-set";
 const clientId = () => env("GOOGLE_OAUTH_CLIENT_ID");
 const clientSecret = () => env("GOOGLE_OAUTH_CLIENT_SECRET");
+// Google retired developer tokens on Sep 9, 2026: Google Ads API access now belongs to the Google Cloud
+// project that owns the OAuth client (request Explorer access on the project's Google Ads API page).
+// The header is optional and ignored, so it's only sent if one is still configured.
 const devToken = () => env("GOOGLE_ADS_DEVELOPER_TOKEN");
 
 /** Google sign-in is set up on the server (OAuth client made in Google Cloud). */
 export const googleReady = () => usable(clientId()) && usable(clientSecret());
-export const googleAdsReady = () => googleReady() && usable(devToken());
+/** Same as googleReady now that the Ads API needs no developer token; whether the Cloud project has
+ *  Ads API access only shows when a call is made (the sync then falls back to Google Analytics). */
+export const googleAdsReady = () => googleReady();
 
 // ---------- settings, with tokens encrypted ----------
 const key = () => createHash("sha256").update(`ad-tokens:${env("CRON_SECRET", "local-dev-only")}`).digest();
@@ -112,7 +117,8 @@ async function googleAccessToken() {
 }
 
 const adsHeaders = (token: string, loginId?: string | null) => ({
-  authorization: `Bearer ${token}`, "developer-token": devToken(), "content-type": "application/json",
+  authorization: `Bearer ${token}`, "content-type": "application/json",
+  ...(usable(devToken()) ? { "developer-token": devToken() } : {}),
   ...(loginId ? { "login-customer-id": loginId } : {}),
 });
 
@@ -243,9 +249,9 @@ async function syncGoogleAds(from: string, to: string) {
 }
 
 /** Google Ads spend, clicks and key events per campaign, read from Google Analytics (the property is
- *  linked to the Ads account). Used until the Google Ads API works: it needs a developer token with
- *  Basic access, which takes a manager account and days of review. Calls made straight from an ad
- *  (not through the website) aren't in Analytics, so they only come in through the Ads API. */
+ *  linked to the Ads account). Used until the Google Ads API works for this Cloud project (Explorer
+ *  access requested and granted), or when it fails. Calls made straight from an ad (not through the
+ *  website) aren't in Analytics, so they only come in through the Ads API. */
 async function syncGoogleAdsViaGa4(from: string, to: string) {
   const pid = await getSetting("ga4_property_id");
   if (!pid) throw new ApiError("Pick which Google Analytics property to use.");

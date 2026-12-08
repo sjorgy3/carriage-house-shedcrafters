@@ -79,7 +79,7 @@ test("one platform failing doesn't stop the others, and the error is shown", asy
   const { results } = await res.json();
   expect(results).toEqual(expect.arrayContaining([
     // The Ads API said no, so the same numbers come from Google Analytics instead
-    { source: "google_ads", ok: true, rows: 1, message: expect.stringContaining("developer token is not approved") },
+    { source: "google_ads", ok: true, rows: 1, message: expect.stringContaining("no access level for the Google Ads API") },
     { source: "ga4", ok: true, rows: 2 },
     { source: "meta_ads", ok: true, rows: 2 },
   ]));

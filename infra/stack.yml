@@ -4,7 +4,7 @@ Description: Carriage House ShedCrafters admin portal - Postgres database and Co
 # Deploy (see README):
 #   aws cloudformation deploy --profile carriage --region us-west-2 \
 #     --stack-name carriage-crm --template-file infra/stack.yml \
-#     --parameter-overrides AppUrl=https://www.carriagehousesheds.com
+#     --parameter-overrides AppUrl=https://www.carriagehousesheds.com ExtraAppUrl=https://d3tduaz0yidumj.cloudfront.net
 
 Parameters:
   AppUrl:
@@ -14,7 +14,7 @@ Parameters:
   ExtraAppUrl:
     Type: String
     Default: http://localhost:3000
-    Description: A second address allowed to sign in, such as the Amplify preview address.
+    Description: A second address allowed to sign in, such as the CloudFront address.
   LoginDomainPrefix:
     Type: String
     Default: carriage-house-sheds-admin
@@ -22,7 +22,7 @@ Parameters:
 
 Resources:
   # ---------- Database ----------
-  # The website runs on Amplify Hosting, which cannot reach a private VPC, so the database
+  # The website runs on Lambda outside a VPC, so the database
   # accepts connections from the internet. Connections must use TLS (rds.force_ssl is on by
   # default in Postgres 15+) and the password is a generated secret in Secrets Manager.
   DbSecurityGroup:

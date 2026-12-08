@@ -13,12 +13,13 @@ Public website plus a private admin portal (a simple CRM) for the business, host
 
 | Piece | Service | Defined in |
 | --- | --- | --- |
-| Website, admin pages, `/api/leads` | Amplify Hosting (Next.js) | `amplify.yml` |
+| Website, admin pages, `/api/leads` | CloudFront + Lambda + S3, deployed with [SST](https://sst.dev) (OpenNext) | `sst.config.ts` |
 | Database | RDS PostgreSQL 17, db.t4g.micro, encrypted, 7-day backups | `infra/stack.yml` |
 | Logins | Cognito user pool with the hosted sign-in page | `infra/stack.yml` |
+| Domain | Registered at Wix; DNS in Route 53 (Wix nameservers point to AWS). `carriagehousesheds.com` redirects to `www` | `sst.config.ts` |
 | Database password | Secrets Manager (managed by RDS) | `infra/stack.yml` |
 
-Amplify can't reach a private network, so the database accepts connections from the internet. It only allows TLS connections, the app checks the server's certificate (`lib/rds-ca.ts`), and the password is a generated secret. Roughly $18–20 a month.
+The app's Lambda functions run outside a VPC, so the database accepts connections from the internet. It only allows TLS connections, the app checks the server's certificate (`lib/rds-ca.ts`), and the password is a generated secret. Moving the functions into a VPC (SST's `vpc` option, plus a NAT) would let the database go private. Roughly $18–20 a month.
 
 ## How quote requests flow
 When someone submits a quote form, the page sends it two ways at once:
@@ -35,7 +36,7 @@ All commands use the `carriage` AWS profile. Sign in with `aws login --profile c
 ```bash
 aws cloudformation deploy --profile carriage --region us-west-2 \
   --stack-name carriage-crm --template-file infra/stack.yml \
-  --parameter-overrides AppUrl=https://www.carriagehousesheds.com ExtraAppUrl=https://main.xxxx.amplifyapp.com
+  --parameter-overrides AppUrl=https://www.carriagehousesheds.com ExtraAppUrl=https://d3tduaz0yidumj.cloudfront.net
 aws cloudformation describe-stacks --profile carriage --region us-west-2 --stack-name carriage-crm --query 'Stacks[0].Outputs'
 ```
 Fill in `.env.local` from the outputs (see [`.env.example`](.env.example)). The database password is in the `DbSecretArn` secret, and the Cognito client secret comes from `aws cognito-idp describe-user-pool-client`.
@@ -52,17 +53,24 @@ npm run db:migrate
 3. In Google Calendar (signed in as the business), share the calendar with the service account's email and choose **Make changes to events**.
 4. Set `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`, `GOOGLE_CALENDAR_ID` and `GOOGLE_CALENDAR_TIMEZONE`.
 
-### 3. Hosting (Amplify)
-1. In the Amplify console, **Create app → GitHub**, pick this repo and branch. Amplify reads `amplify.yml`.
-2. Add the environment variables from `.env.example`, with `APP_URL` set to the site's address.
-3. Put the Amplify address in the stack's `ExtraAppUrl` (step 1) so sign-in works there.
-4. Once it checks out, add `carriagehousesheds.com` under **Hosting → Custom domains**. Amplify shows the DNS records to enter at Wix (**Domains → Manage DNS records**), replacing the GitHub Pages records. Then turn off GitHub Pages.
+### 3. Hosting (SST)
+`npm run sst -- …` runs SST with the `carriage` profile (see `scripts/sst.sh`). Non-secret settings live in `sst.config.ts`. Store the two secrets once per stage:
+```bash
+npm run sst -- secret set DatabaseUrl 'postgres://…' --stage production
+npm run sst -- secret set CognitoClientSecret '…' --stage production
+APP_URL=https://www.carriagehousesheds.com npm run sst -- deploy --stage production
+```
+The production stage serves www.carriagehousesheds.com, and SST creates its certificate and DNS records in Route 53. Other stages get only a CloudFront address; put it in the stack's `ExtraAppUrl` (step 1) so sign-in works there.
+
+`scripts/sst.sh` also installs three WebAssembly packages that Next 16's image optimizer needs before OpenNext can bundle it. npm skips them on a Mac, so they're not in `package.json`.
+
+The domain's `www` record must not be a CNAME to another provider while a certificate is issued: ACM follows the CNAME and obeys that provider's CAA records.
 
 ### 4. Inviting people
 Send someone an invite email with a temporary password. On first sign-in they choose their own password:
 ```bash
 aws cognito-idp admin-create-user --profile carriage --region us-west-2 \
-  --user-pool-id <UserPoolId> --username person@example.com --desired-delivery-mediums EMAIL \
+  --user-pool-id us-west-2_tbR1MxemT --username person@example.com --desired-delivery-mediums EMAIL \
   --user-attributes Name=email,Value=person@example.com Name=email_verified,Value=true Name=name,Value="Their Name"
 ```
 Emails listed in `ADMIN_EMAILS` get full access on first sign-in. Anyone else waits until an admin clicks **Make admin** on the **Users** page. People can also choose **Create an account** at `/admin/login` themselves, and they wait for approval the same way.

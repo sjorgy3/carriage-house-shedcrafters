@@ -3,7 +3,7 @@ import { cookieBase, ID_COOKIE, REFRESH_COOKIE, secondsLeft, tokenRequest } from
 
 // Keeps the admin login fresh (Cognito ID tokens last an hour; the refresh token 30 days)
 // and sends signed-out visitors to the login page. Pages still verify the token themselves.
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   if (path.startsWith("/admin/login") || path.startsWith("/admin/auth")) return NextResponse.next();
 

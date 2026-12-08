@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "tsc --noEmit",
-    "db:migrate": "node scripts/migrate.mjs"
+    "db:migrate": "node scripts/migrate.mjs",
+    "sst": "sh scripts/sst.sh"
   },
   "engines": {
     "node": ">=20"
@@ -15,7 +16,7 @@
   "dependencies": {
     "aws-jwt-verify": "^5.2.1",
     "google-auth-library": "^11.3.4",
-    "next": "^15.5.29",
+    "next": "^16.5.1",
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -26,6 +27,7 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "sst": "^4.17.2",
     "typescript": "^5.9.3"
   }
 }

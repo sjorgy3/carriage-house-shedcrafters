@@ -8,3 +8,7 @@ out/
 .env*.local
 *.tsbuildinfo
 next-env.d.ts
+
+# SST
+.sst/
+.open-next/

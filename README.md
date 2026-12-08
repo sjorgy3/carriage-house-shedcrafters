@@ -36,7 +36,7 @@ All commands use the `carriage` AWS profile. Sign in with `aws login --profile c
 ```bash
 aws cloudformation deploy --profile carriage --region us-west-2 \
   --stack-name carriage-crm --template-file infra/stack.yml \
-  --parameter-overrides AppUrl=https://www.carriagehousesheds.com ExtraAppUrl=https://d3tduaz0yidumj.cloudfront.net
+  --parameter-overrides AppUrl=https://www.carriagehousesheds.com ExtraAppUrl=https://admin.carriagehousesheds.com
 aws cloudformation describe-stacks --profile carriage --region us-west-2 --stack-name carriage-crm --query 'Stacks[0].Outputs'
 ```
 Fill in `.env.local` from the outputs (see [`.env.example`](.env.example)). The database password is in the `DbSecretArn` secret, and the Cognito client secret comes from `aws cognito-idp describe-user-pool-client`.
@@ -58,9 +58,9 @@ npm run db:migrate
 ```bash
 npm run sst -- secret set DatabaseUrl 'postgres://…' --stage production
 npm run sst -- secret set CognitoClientSecret '…' --stage production
-APP_URL=https://www.carriagehousesheds.com npm run sst -- deploy --stage production
+npm run sst -- deploy --stage production
 ```
-The production stage serves www.carriagehousesheds.com, and SST creates its certificate and DNS records in Route 53. Other stages get only a CloudFront address; put it in the stack's `ExtraAppUrl` (step 1) so sign-in works there.
+The production stage serves www.carriagehousesheds.com (and admin.carriagehousesheds.com), and SST creates its certificate and DNS records in Route 53. Other stages get only a CloudFront address; put it in the stack's `ExtraAppUrl` (step 1) so sign-in works there.
 
 `scripts/sst.sh` also installs three WebAssembly packages that Next 16's image optimizer needs before OpenNext can bundle it. npm skips them on a Mac, so they're not in `package.json`.
 

@@ -26,6 +26,7 @@ export default $config({
         ? {
             name: "www.carriagehousesheds.com",
             redirects: ["carriagehousesheds.com"],
+            aliases: ["admin.carriagehousesheds.com"],
             dns: sst.aws.dns({ override: true }),
           }
         : undefined,

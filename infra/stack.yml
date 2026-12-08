@@ -4,7 +4,7 @@ Description: Carriage House ShedCrafters admin portal - Postgres database and Co
 # Deploy (see README):
 #   aws cloudformation deploy --profile carriage --region us-west-2 \
 #     --stack-name carriage-crm --template-file infra/stack.yml \
-#     --parameter-overrides AppUrl=https://www.carriagehousesheds.com ExtraAppUrl=https://d3tduaz0yidumj.cloudfront.net
+#     --parameter-overrides AppUrl=https://www.carriagehousesheds.com ExtraAppUrl=https://admin.carriagehousesheds.com
 
 Parameters:
   AppUrl:

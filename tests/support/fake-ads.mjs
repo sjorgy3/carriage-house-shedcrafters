@@ -56,10 +56,10 @@ export function startFakeAds(port) {
           ] }]);
         }
         if (m[1] !== FAKE.customer || req.headers["login-customer-id"] !== FAKE.manager) return json(res, 403, { error: { message: "USER_PERMISSION_DENIED" } });
-        if (!/FROM campaign/.test(query)) return json(res, 400, { error: { message: "bad query" } });
+        if (!/FROM campaign/.test(query) || !/metrics\.phone_calls/.test(query)) return json(res, 400, { error: { message: "bad query" } });
         return json(res, 200, [{ results: [
-          { campaign: { id: "111", name: "Storage sheds - Utah" }, metrics: { impressions: "1000", clicks: "50", costMicros: "75500000", conversions: 3 }, segments: { date: day(1) } },
-          { campaign: { id: "111", name: "Storage sheds - Utah" }, metrics: { impressions: "800", clicks: "30", costMicros: "44500000", conversions: 1 }, segments: { date: day(2) } },
+          { campaign: { id: "111", name: "Storage sheds - Utah" }, metrics: { impressions: "1000", clicks: "50", costMicros: "75500000", conversions: 3, phoneCalls: "2" }, segments: { date: day(1) } },
+          { campaign: { id: "111", name: "Storage sheds - Utah" }, metrics: { impressions: "800", clicks: "30", costMicros: "44500000", conversions: 1, phoneCalls: "1" }, segments: { date: day(2) } },
           { campaign: { id: "222", name: "Backyard offices" }, metrics: { impressions: "0", clicks: "0", costMicros: "0", conversions: 0 }, segments: { date: day(1) } },
         ] }]);
       }

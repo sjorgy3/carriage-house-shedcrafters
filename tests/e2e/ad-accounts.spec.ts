@@ -27,10 +27,10 @@ test("connect Google: picks the accounts, pulls campaigns and Analytics", async 
   await expect(page.locator("#connections")).toContainText("123-456-7890");
   await expect(page.locator("#connections")).toContainText("424242");
 
-  const ads = await q("select campaign_id, campaign, impressions, clicks, cost, conversions from ad_daily where channel = 'google_ads' order by day desc");
+  const ads = await q("select campaign_id, campaign, impressions, clicks, cost, conversions, calls from ad_daily where channel = 'google_ads' order by day desc");
   expect(ads).toEqual([
-    { campaign_id: "111", campaign: "Storage sheds - Utah", impressions: 1000, clicks: 50, cost: 75.5, conversions: 3 },
-    { campaign_id: "111", campaign: "Storage sheds - Utah", impressions: 800, clicks: 30, cost: 44.5, conversions: 1 },
+    { campaign_id: "111", campaign: "Storage sheds - Utah", impressions: 1000, clicks: 50, cost: 75.5, conversions: 3, calls: 2 },
+    { campaign_id: "111", campaign: "Storage sheds - Utah", impressions: 800, clicks: 30, cost: 44.5, conversions: 1, calls: 1 },
   ]); // the empty campaign isn't stored
   expect(await q("select channel_group, sessions from ga_daily order by sessions desc")).toEqual([
     { channel_group: "Paid Search", sessions: 40 }, { channel_group: "Organic Search", sessions: 25 },
@@ -46,6 +46,7 @@ test("connect Google: picks the accounts, pulls campaigns and Analytics", async 
   await expect(campaigns).toContainText("4.4%"); // 80 clicks / 1,800 shown
   await expect(campaigns).toContainText("$120.00");
   await expect(campaigns).toContainText("$1.50"); // per click
+  await expect(campaigns.locator('[data-l="Calls from ad"]').first()).toHaveText("3"); // 2 + 1 calls straight from the ad
   await expect(page.locator("#google-analytics")).toContainText("Paid Search");
 });
 

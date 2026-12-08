@@ -191,12 +191,12 @@ async function saveAds(channel: AdRow["channel"], from: string, to: string, list
     await c.query("delete from ad_daily where channel = $1 and day between $2 and $3", [channel, from, to]);
     for (let i = 0; i < list.length; i += 500) {
       const chunk = list.slice(i, i + 500);
-      const values = chunk.map((_, j) => `($${j * 8 + 1}, $${j * 8 + 2}, $${j * 8 + 3}, $${j * 8 + 4}, $${j * 8 + 5}, $${j * 8 + 6}, $${j * 8 + 7}, $${j * 8 + 8})`).join(", ");
+      const values = chunk.map((_, j) => `(${Array.from({ length: 9 }, (_, k) => `$${j * 9 + k + 1}`).join(", ")})`).join(", ");
       await c.query(
-        `insert into ad_daily (day, channel, campaign_id, campaign, impressions, clicks, cost, conversions) values ${values}
+        `insert into ad_daily (day, channel, campaign_id, campaign, impressions, clicks, cost, conversions, calls) values ${values}
          on conflict (day, channel, campaign_id) do update set campaign = excluded.campaign, impressions = excluded.impressions,
-           clicks = excluded.clicks, cost = excluded.cost, conversions = excluded.conversions, synced_at = now()`,
-        chunk.flatMap((r) => [r.day, r.channel, r.campaign_id, r.campaign, r.impressions, r.clicks, r.cost, r.conversions]));
+           clicks = excluded.clicks, cost = excluded.cost, conversions = excluded.conversions, calls = excluded.calls, synced_at = now()`,
+        chunk.flatMap((r) => [r.day, r.channel, r.campaign_id, r.campaign, r.impressions, r.clicks, r.cost, r.conversions, r.calls]));
     }
     await c.query("commit");
   } catch (e) {
@@ -232,12 +232,12 @@ async function syncGoogleAds(from: string, to: string) {
   const cid = await getSetting("google_ads_customer_id");
   if (!cid) throw new ApiError("Pick which Google Ads account to use.");
   const token = await googleAccessToken();
-  const query = `SELECT segments.date, campaign.id, campaign.name, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions
+  const query = `SELECT segments.date, campaign.id, campaign.name, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions, metrics.phone_calls
     FROM campaign WHERE segments.date BETWEEN '${from}' AND '${to}'`;
   const res = await call<unknown[]>(`${API.googleAds()}/customers/${cid}/googleAds:searchStream`, {
     what: "Google Ads", method: "POST", headers: adsHeaders(token, await getSetting("google_ads_login_customer_id")), body: JSON.stringify({ query }),
   });
-  const list = parseGoogleAds(res).filter((r) => r.impressions || r.clicks || r.cost || r.conversions);
+  const list = parseGoogleAds(res).filter((r) => r.impressions || r.clicks || r.cost || r.conversions || r.calls);
   await saveAds("google_ads", from, to, list);
   return list.length;
 }

@@ -16,6 +16,8 @@ function idVerifier() {
   if (!verifier) {
     const { userPoolId, clientId } = cognito();
     verifier = CognitoJwtVerifier.create({ userPoolId, tokenUse: "id", clientId });
+    // Automated tests sign their own tokens with a test key (tests/support/auth.ts). Never on AWS.
+    if (process.env.TEST_JWKS && !process.env.AWS_LAMBDA_FUNCTION_NAME) verifier.cacheJwks(JSON.parse(process.env.TEST_JWKS), userPoolId);
   }
   return verifier;
 }

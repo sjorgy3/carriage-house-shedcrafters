@@ -12,3 +12,7 @@ next-env.d.ts
 # SST
 .sst/
 .open-next/
+
+# Test output
+/test-results/
+/playwright-report/

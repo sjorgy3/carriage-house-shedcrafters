@@ -86,7 +86,7 @@ document.addEventListener("click", e => {
     queue.push(Object.assign({ p: location.pathname }, e));
     if (now) send(); else { clearTimeout(window.chT); window.chT = setTimeout(send, 1500); }
   };
-  window.chTrack({ k: "view" });
+  window.chTrack({ k: "view" }, true); // right away, so quick visits still count
 
   // Clicks: name what was tapped and where on the page it was
   const clean = t => (t || "").replace(/\s+/g, " ").trim().slice(0, 60);
@@ -112,8 +112,12 @@ document.addEventListener("click", e => {
   }, true);
 
   // First time someone types into the quote form
-  const qf = document.getElementById("qf");
-  if (qf) qf.addEventListener("focusin", () => window.chTrack({ k: "form_start", l: "Started the quote form", t: "quote", r: "quote" }), { once: true });
+  let started = false;
+  document.addEventListener("focusin", e => {
+    if (started || !e.target.closest || !e.target.closest("#qf")) return;
+    started = true;
+    window.chTrack({ k: "form_start", l: "Started the quote form", t: "quote", r: "quote" });
+  });
 
   // How they leave: time on the page and how far down they scrolled
   let maxScroll = 0, shown = Date.now(), visible = 0, left = false;

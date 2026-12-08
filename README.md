@@ -81,6 +81,22 @@ aws cognito-idp admin-create-user --profile carriage --region us-west-2 \
 ```
 Emails listed in `ADMIN_EMAILS` get full access on first sign-in. Anyone else waits until an admin clicks **Make admin** on the **Users** page. People can also choose **Create an account** at `/admin/login` themselves, and they wait for approval the same way.
 
+## Tests
+
+`npm test` builds the app and runs about 90 automated tests against a throwaway Postgres database (Homebrew's `postgresql@18`, or `TEST_DATABASE_URL`). Nothing touches the real database, email, Google or AWS:
+
+| Group | Folder | What it checks |
+| --- | --- | --- |
+| `unit` | `tests/unit` | Channel sorting (Google Ads, search, social…), money and date formatting |
+| `api` | `tests/api` | Quote requests (`/api/leads`), click tracking (`/api/t`), admin access rules, the calendar feed |
+| `e2e` / `mobile` | `tests/e2e` | A real Chrome, at computer and iPhone size: every page loads without errors and fits the screen, the 3D designer, the quote form (the email script is faked), click tracking end to end, and the admin portal (leads, job tracker, marketing, calendar) |
+
+Tests sign in with tokens made from a test key (`tests/support/auth.ts`); `lib/auth.ts` accepts that key only when `TEST_JWKS` is set and never on AWS.
+
+`npm run test:smoke` checks the live site and never creates leads, emails or tracking data. `npm run sst -- deploy` runs `npm test` first and stops if anything fails, then runs the live check after a production deploy (`SKIP_TESTS=1` skips both, for emergencies). GitHub Actions runs `npm test` on every push (`.github/workflows/test.yml`).
+
+Run one group with `npm test -- --project=api`, or reuse the last build with `npm test -- --no-build`.
+
 ## Developing locally
 ```bash
 cp .env.example .env.local   # fill in values

@@ -1,5 +1,11 @@
 #!/bin/sh
 # Runs SST with credentials from `aws login` (SST can't read login sessions itself).
+# `deploy` runs the automated tests first and stops if any fail, then checks the live site
+# afterwards. SKIP_TESTS=1 skips both (emergencies only).
+if [ "$1" = "deploy" ] && [ "${SKIP_TESTS:-}" != "1" ]; then
+  echo "Running tests before deploying (SKIP_TESTS=1 to skip)…"
+  npm test || { echo "Tests failed, so nothing was deployed." >&2; exit 1; }
+fi
 export AWS_REGION="${AWS_REGION:-us-west-2}"
 creds="$(aws configure export-credentials --profile "${SST_AWS_PROFILE:-carriage}" --format env)" || {
   echo "Sign in first: aws login --profile ${SST_AWS_PROFILE:-carriage}" >&2; exit 1; }
@@ -15,4 +21,12 @@ if [ "$1" = "deploy" ] && [ ! -d node_modules/@next/safe-image-optimization-free
     "@next/safe-image-optimization-freebsd-wasm@$v" \
     "@next/safe-image-optimization-webcontainers-wasm@$v" >/dev/null || exit 1
 fi
-exec npx sst "$@"
+npx sst "$@" || exit $?
+
+# After a production deploy, check the live site (read-only: no leads, emails or tracking data)
+case " $* " in *" --stage production "*|*" --stage=production "*)
+  if [ "$1" = "deploy" ] && [ "${SKIP_TESTS:-}" != "1" ]; then
+    echo "Checking the live site…"
+    npm run test:smoke || { echo "The deploy finished, but the live site check FAILED. Look at it now." >&2; exit 1; }
+  fi;;
+esac

@@ -10,7 +10,7 @@ type FeedJob = {
   project_type: string | null; notes: string | null; updated_at: string; contact_name: string | null; contact_phone: string | null;
 };
 
-const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 const ymd = (d: string) => d.slice(0, 10).replace(/-/g, "");
 const nextDay = (d: string) => {
   const t = new Date(d.slice(0, 10) + "T12:00:00Z");

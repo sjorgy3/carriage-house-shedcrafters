@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "tsc --noEmit",
     "db:migrate": "node scripts/migrate.mjs",
-    "sst": "sh scripts/sst.sh"
+    "sst": "sh scripts/sst.sh",
+    "test": "node scripts/test.mjs",
+    "test:smoke": "playwright test -c playwright.smoke.config.ts"
   },
   "engines": {
     "node": ">=20"
@@ -26,6 +28,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@types/node": "^22.20.7",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { googleCustomerId, metaAccountId, parseGa4, parseGoogleAds, parseMetaInsights } from "../../lib/ads/parse";
+import { googleCustomerId, metaAccountId, parseGa4, parseGa4GoogleAds, parseGoogleAds, parseMetaInsights } from "../../lib/ads/parse";
 
 // Reading each ad platform's report format. A mistake here shows the wrong spend.
 
@@ -42,6 +42,26 @@ test("Google Analytics: dates come as YYYYMMDD", () => {
     { day: "2026-12-03", channel_group: "Unassigned", sessions: 1, users: 0, engaged_sessions: 0, key_events: 0 },
   ]);
   expect(parseGa4({})).toEqual([]);
+});
+
+test("Google Ads through Google Analytics: cost and key events merged per day and campaign", () => {
+  const dims = (d: string, id: string, name = "Sheds") => [{ value: d }, { value: id }, { value: name }];
+  const rows = parseGa4GoogleAds(
+    { rows: [
+      { dimensionValues: dims("20261207", "24594730972", "Search - Sheds - Wasatch"), metricValues: [{ value: "120" }, { value: "4" }, { value: "12.345" }] },
+      { dimensionValues: dims("20261207", "(not set)", "(not set)"), metricValues: [{ value: "0" }, { value: "0" }, { value: "0" }] },
+      { dimensionValues: dims("bad", "1"), metricValues: [{ value: "1" }] },
+    ] },
+    { rows: [
+      { dimensionValues: dims("20261207", "24594730972", "Search - Sheds - Wasatch"), metricValues: [{ value: "1" }] },
+      { dimensionValues: dims("20261208", "24594730972", "Search - Sheds - Wasatch"), metricValues: [{ value: "2" }] },
+      { dimensionValues: dims("20261207", "(not set)"), metricValues: [{ value: "9" }] },
+    ] });
+  expect(rows).toEqual([
+    { day: "2026-12-07", channel: "google_ads", campaign_id: "24594730972", campaign: "Search - Sheds - Wasatch", impressions: 120, clicks: 4, cost: 12.35, conversions: 1 },
+    { day: "2026-12-08", channel: "google_ads", campaign_id: "24594730972", campaign: "Search - Sheds - Wasatch", impressions: 0, clicks: 0, cost: 0, conversions: 2 },
+  ]);
+  expect(parseGa4GoogleAds(null, undefined)).toEqual([]);
 });
 
 test("account IDs are cleaned up however they're pasted", () => {

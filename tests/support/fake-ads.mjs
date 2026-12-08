@@ -74,6 +74,22 @@ export function startFakeAds(port) {
       if (!bearer) return json(res, 401, { error: { message: "unauthenticated" } });
       if (state.fail.has("ga")) return json(res, 500, { error: { message: "backend error" } });
       const d = day(1).replace(/-/g, "");
+      const ask = JSON.parse(body || "{}");
+      const dims = (ask.dimensions ?? []).map((x) => x.name).join(",");
+      const mets = (ask.metrics ?? []).map((x) => x.name).join(",");
+      // Google Ads campaigns, as Analytics reports them (the property is linked to the Ads account)
+      if (dims === "date,sessionGoogleAdsCampaignId,sessionGoogleAdsCampaignName") {
+        const camp = (id, name) => [{ value: d }, { value: id }, { value: name }];
+        if (mets === "advertiserAdImpressions,advertiserAdClicks,advertiserAdCost") return json(res, 200, { rows: [
+          { dimensionValues: camp("111", "Storage sheds - Utah"), metricValues: [{ value: "900" }, { value: "45" }, { value: "70.25" }] },
+          { dimensionValues: camp("(not set)", "(not set)"), metricValues: [{ value: "0" }, { value: "0" }, { value: "0" }] },
+        ] });
+        if (mets === "keyEvents") return json(res, 200, { rows: [
+          { dimensionValues: camp("111", "Storage sheds - Utah"), metricValues: [{ value: "2" }] },
+          { dimensionValues: camp("(not set)", "(not set)"), metricValues: [{ value: "5" }] },
+        ] });
+        return json(res, 400, { error: { message: `fake: metrics ${mets} not offered` } });
+      }
       return json(res, 200, { rows: [
         { dimensionValues: [{ value: d }, { value: "Paid Search" }], metricValues: [{ value: "40" }, { value: "35" }, { value: "22" }, { value: "4" }] },
         { dimensionValues: [{ value: d }, { value: "Organic Search" }], metricValues: [{ value: "25" }, { value: "20" }, { value: "15" }, { value: "1" }] },

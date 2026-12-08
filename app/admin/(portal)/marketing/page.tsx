@@ -48,7 +48,7 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
   const unit = weekly ? "week" : "day";
 
   const conn = await connections();
-  const needsChoice = conn.googleConnected && (!conn.adsCustomer || !conn.gaProperty);
+  const needsChoice = conn.googleConnected && (!conn.gaProperty || (conn.googleAdsReady && !conn.adsCustomer));
   const [adsAccounts, gaProps] = needsChoice
     ? await Promise.all([listGoogleAdsAccounts().catch(() => [] as AdsAccount[]), listGa4Properties().catch(() => [])])
     : [[] as AdsAccount[], [] as { id: string; name: string }[]];
@@ -448,7 +448,7 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
             ) : conn.googleConnected ? (
               <>
                 <p className="small">Connected{conn.googleBy ? ` by ${conn.googleBy}` : ""}. Ads account {conn.adsCustomer ? <b>{conn.adsCustomer.replace(/(\d{3})(\d{3})(\d{4})/, "$1-$2-$3")}</b> : "not picked"} · Analytics property {conn.gaProperty ? <b>{conn.gaProperty}</b> : "not picked"}</p>
-                {!conn.googleAdsReady && <p className="muted small">Google Ads needs a developer token on the server before its numbers can come in. Analytics works without it.</p>}
+                {!conn.googleAdsReady && <p className="muted small">Google Ads spend, clicks and quote forms come in through Google Analytics (it&apos;s linked to the Ads account). Calls made straight from an ad only show up once the server has a Google Ads developer token.</p>}
                 {needsChoice && (adsAccounts.length > 0 || gaProps.length > 0) && (
                   <form action={chooseGoogleAccounts} className="stack connect-form">
                     {adsAccounts.length > 0 && !conn.adsCustomer && (
@@ -489,7 +489,7 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
             {conn.lastRuns.map((r) => (
               <li key={r.source}>
                 <span>{SOURCE_NAMES[r.source] ?? r.source} · last sync {ago(r.started_at)}</span>
-                {r.ok ? <b className="ok-text">{r.rows} rows</b> : r.ok === false ? <b className="neg small">{r.message}</b> : <b className="muted">running…</b>}
+                {r.ok ? <b className="ok-text" title={r.message ?? undefined}>{r.rows} rows{r.message?.startsWith("Read through Google Analytics") ? " (via Analytics)" : ""}</b> : r.ok === false ? <b className="neg small">{r.message}</b> : <b className="muted">running…</b>}
               </li>
             ))}
           </ul>

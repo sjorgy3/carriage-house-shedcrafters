@@ -64,6 +64,45 @@ export function parseGa4(report: unknown): GaRow[] {
   return out;
 }
 
+type Ga4Report = { rows?: { dimensionValues?: { value?: string }[]; metricValues?: { value?: string }[] }[] };
+const NO_CAMPAIGN = new Set(["", "(not set)", "(none)", "0"]);
+
+/** Google Ads numbers as Google Analytics reports them (the GA4 property is linked to the Ads account),
+ *  for when the Google Ads API can't be used yet (no developer token, or one not yet approved).
+ *  Both reports use dimensions [date, sessionGoogleAdsCampaignId, sessionGoogleAdsCampaignName].
+ *  `costs` has metrics [advertiserAdImpressions, advertiserAdClicks, advertiserAdCost];
+ *  `keyEvents` has [keyEvents] (quote forms and calls marked as key events in Analytics). */
+export function parseGa4GoogleAds(costs: unknown, keyEvents: unknown): AdRow[] {
+  const byKey = new Map<string, AdRow>();
+  const get = (r: NonNullable<Ga4Report["rows"]>[number]) => {
+    const d = r.dimensionValues?.[0]?.value ?? "";
+    const id = (r.dimensionValues?.[1]?.value ?? "").trim();
+    if (!/^\d{8}$/.test(d) || NO_CAMPAIGN.has(id)) return null;
+    const day = `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
+    const k = `${day}|${id}`;
+    let row = byKey.get(k);
+    if (!row) {
+      const name = r.dimensionValues?.[2]?.value;
+      row = { day, channel: "google_ads", campaign_id: id, campaign: name && !NO_CAMPAIGN.has(name) ? name : null, impressions: 0, clicks: 0, cost: 0, conversions: 0 };
+      byKey.set(k, row);
+    }
+    return row;
+  };
+  for (const r of (costs as Ga4Report)?.rows ?? []) {
+    const row = get(r);
+    if (!row) continue;
+    const m = r.metricValues ?? [];
+    row.impressions += int(m[0]?.value);
+    row.clicks += int(m[1]?.value);
+    row.cost = cents(row.cost + num(m[2]?.value));
+  }
+  for (const r of (keyEvents as Ga4Report)?.rows ?? []) {
+    const row = get(r);
+    if (row) row.conversions = cents(row.conversions + num(r.metricValues?.[0]?.value));
+  }
+  return [...byKey.values()];
+}
+
 /** "123-456-7890" or "act_123" → the bare id each API wants. */
 export const googleCustomerId = (v: string | null | undefined) => (v || "").replace(/\D/g, "");
 export const metaAccountId = (v: string | null | undefined) => (v || "").replace(/^act_/, "").replace(/\D/g, "");

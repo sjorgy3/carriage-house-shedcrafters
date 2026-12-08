@@ -130,3 +130,49 @@ create table if not exists settings (
 
 -- Make someone an admin by hand (alternative to the ADMIN_EMAILS setting):
 -- update profiles set role = 'admin' where email = 'someone@example.com';
+
+-- ---------- Marketing ----------
+-- Where each website lead came from (filled in by /api/leads from the visitor's first ad or link click).
+alter table contacts add column if not exists channel text;
+alter table contacts add column if not exists utm_source text;
+alter table contacts add column if not exists utm_medium text;
+alter table contacts add column if not exists utm_campaign text;
+alter table contacts add column if not exists utm_term text;
+alter table contacts add column if not exists ad_click_id text;   -- gclid / gbraid / wbraid / fbclid
+alter table contacts add column if not exists landing_page text;
+alter table contacts add column if not exists referrer text;
+alter table contacts add column if not exists visitor_id text;
+create index if not exists contacts_channel_idx on contacts (channel);
+
+-- What people do on the public website: page views, clicks, how they leave. No IP addresses or names.
+create table if not exists site_events (
+  id bigserial primary key,
+  created_at timestamptz not null default now(),
+  visitor text not null,                 -- random id kept in the visitor's browser
+  session text not null,                 -- one visit (ends after 30 minutes idle)
+  kind text not null check (kind in ('view', 'click', 'leave', 'form_start', 'quote')),
+  path text not null,
+  label text,                            -- what was clicked, e.g. "Call us" or "Gallery: View photo"
+  area text,                             -- part of the page, e.g. "design" or "quote"
+  target text,                           -- call, text, quote, designer, gallery, link, outbound, button
+  seconds int,                           -- leave: time on the page
+  scroll int,                            -- leave: how far down the page they got (0-100)
+  channel text not null,
+  source text,
+  campaign text,
+  landing_page text,
+  mobile boolean not null default false
+);
+create index if not exists site_events_created_idx on site_events (created_at);
+create index if not exists site_events_session_idx on site_events (session, created_at);
+
+-- Money spent on ads each month, entered by hand on the Marketing page, so cost per lead can be worked out.
+create table if not exists ad_spend (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  month date not null,                   -- first day of the month
+  channel text not null,
+  amount numeric(10,2) not null check (amount >= 0 and amount < 1000000),
+  added_by text,
+  unique (month, channel)
+);

@@ -4,6 +4,7 @@ import { row, rows } from "@/lib/db";
 import { ago, day, money, today } from "@/lib/format";
 import { label, type Job } from "@/lib/constants";
 import LeadRow, { type Lead } from "../components/LeadRow";
+import { LEAD_CHANNEL, channelName, pct, sinceFor, summary } from "@/lib/marketing-data";
 
 export const metadata = { title: "Dashboard" };
 
@@ -19,7 +20,8 @@ export default async function Dashboard() {
   const now = today();
   const year = now.slice(0, 4);
 
-  const [stats, toCall, followUps, upcoming, cash] = await Promise.all([
+  const since30 = sinceFor("30");
+  const [stats, toCall, followUps, upcoming, cash, mk, topChannel] = await Promise.all([
     row<LeadStats>(
       `select
          count(*) filter (where crossed_off_at is null and reached_out_at is null) as todo,
@@ -47,6 +49,10 @@ export default async function Dashboard() {
          (select coalesce(sum(greatest(0, j.quoted_amount - coalesce((select sum(p.amount) from job_payments p where p.job_id = j.id), 0))), 0)
             from jobs j where j.status in ('scheduled', 'in_progress', 'completed')) as outstanding`,
       [`${year}-01-01`, `${now.slice(0, 7)}-01`]),
+    summary(since30),
+    row<{ ch: string; leads: number }>(
+      `select ${LEAD_CHANNEL} as ch, count(*) as leads from contacts c where c.created_at >= $1
+        group by 1 order by 2 desc limit 1`, [since30]),
   ]);
 
   const todo = stats?.todo ?? 0;
@@ -129,6 +135,18 @@ export default async function Dashboard() {
           ) : <p className="muted">Leads you&apos;ve reached out to (but not won or crossed off yet) show up here so nobody slips through.</p>}
         </section>
       </div>
+
+      <section className="card stack">
+        <div className="card-head"><h2>Marketing <span className="muted small">last 30 days</span></h2><Link href="/admin/marketing" className="link">Marketing</Link></div>
+        <div className="stats">
+          <Link href="/admin/marketing" className="stat"><small>Website visitors</small><b>{mk.visitors}</b></Link>
+          <Link href="/admin/marketing" className="stat"><small>Quote requests</small><b>{mk.web_leads}</b></Link>
+          <Link href="/admin/marketing" className="stat"><small>Call / text taps</small><b>{mk.calls + mk.texts}</b></Link>
+          <Link href="/admin/marketing" className="stat"><small>Visits that reached out</small><b>{pct(mk.reached, mk.visits)}</b></Link>
+          <Link href="/admin/marketing" className="stat"><small>Most leads from</small><b className="stat-text">{topChannel ? channelName(topChannel.ch) : "—"}</b></Link>
+          <Link href="/admin/marketing" className="stat"><small>Cost per quote request</small><b>{mk.spend && mk.web_leads ? money(mk.spend / mk.web_leads) : "—"}</b></Link>
+        </div>
+      </section>
 
       <section className="stats">
         <div className="stat"><small>Collected this month</small><b>{money(cash?.month_collected)}</b></div>

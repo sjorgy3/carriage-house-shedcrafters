@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import Nav from "./Nav";
+import StaffMark from "../components/StaffMark";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,7 @@ export default async function PortalLayout({ children }: { children: React.React
           {signOutForm}
         </div>
       </header>
+      <StaffMark />
       <main className="page">{children}</main>
     </div>
   );

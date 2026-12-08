@@ -420,7 +420,7 @@ form.addEventListener("submit", async e => {
   // Also save it to the admin portal's contact list. Where the site has no /api (GitHub Pages) this just fails quietly.
   const stored = sent ? Promise.resolve(false) : fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name, phone, email, city: val("city"), project: use, details: touched ? sizeText() : "", design: touched ? designText() : "",
-      message: [val("message"), saved.size && `Likes photos: ${savedText()}`].filter(Boolean).join("\n"), opted_in: el.opt_in.checked }) })
+      message: [val("message"), saved.size && `Likes photos: ${savedText()}`].filter(Boolean).join("\n"), opted_in: el.opt_in.checked, attribution: window.chSource ? window.chSource() : null }) })
     .then(r => r.ok).catch(() => false);
   if (!sent) try {
     // text/plain so the browser skips a preflight request, which Apps Script cannot answer

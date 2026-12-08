@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { insert } from "@/lib/db";
+import { channelFor, cleanTouch } from "@/lib/marketing";
 
 // Receives quote requests from the website form and saves them as contacts.
 
@@ -30,6 +31,9 @@ export async function POST(req: Request) {
   }
 
   const optedIn = body.opted_in === true;
+  // Where they came from (an ad click, Google search, Facebook...), saved by public/analytics.js
+  const touch = cleanTouch(body.attribution);
+  const visitor = body.attribution && typeof body.attribution === "object" ? clip((body.attribution as Record<string, unknown>).visitor, 40) : null;
   try {
     await insert("contacts", {
     name,
@@ -44,6 +48,15 @@ export async function POST(req: Request) {
     source: "website",
     opted_in: optedIn,
     opted_in_at: optedIn ? new Date().toISOString() : null,
+    channel: body.attribution ? channelFor(touch) : null,
+    utm_source: touch.source ?? null,
+    utm_medium: touch.medium ?? null,
+    utm_campaign: touch.campaign ?? null,
+    utm_term: touch.term ?? null,
+    ad_click_id: touch.click_id ? `${touch.click_type || "id"}:${touch.click_id}`.slice(0, 300) : null,
+    landing_page: touch.landing ?? null,
+    referrer: touch.referrer ?? null,
+    visitor_id: visitor,
     });
   } catch (error) {
     console.error("lead insert failed", error);

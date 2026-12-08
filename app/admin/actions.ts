@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/auth";
 import { db, insert, isUuid, row, update } from "@/lib/db";
 import { syncJobToCalendar, deleteCalendarEvent } from "@/lib/calendar";
 import { resetFeedKey } from "@/lib/calendar-feed";
+import { AD_CHANNELS } from "@/lib/marketing";
 import { deleteReceiptFile } from "@/lib/receipts";
 import { CONTACT_STATUSES, EXPENSE_CATEGORIES, JOB_STATUSES, PAYMENT_METHODS, SOURCES, type Job } from "@/lib/constants";
 
@@ -299,4 +300,26 @@ export async function resetCalendarFeed() {
   await requireAdmin();
   await resetFeedKey();
   revalidatePath("/admin/calendar");
+}
+
+// ---------- marketing ----------
+export async function saveAdSpend(f: FormData) {
+  const { profile } = await requireAdmin();
+  const month = String(f.get("month") ?? "");
+  if (!/^\d{4}-\d{2}$/.test(month)) fail("Pick a month");
+  const value = amount(f, "amount");
+  await db().query(
+    `insert into ad_spend (month, channel, amount, added_by) values ($1, $2, $3, $4)
+     on conflict (month, channel) do update set amount = excluded.amount, added_by = excluded.added_by, created_at = now()`,
+    [`${month}-01`, pick(f, "channel", AD_CHANNELS, "google_ads"), value, profile.full_name || profile.email],
+  );
+  revalidatePath("/admin/marketing");
+  revalidatePath("/admin");
+}
+
+export async function deleteAdSpend(spendId: string) {
+  await requireAdmin();
+  await db().query("delete from ad_spend where id = $1", [id(spendId)]);
+  revalidatePath("/admin/marketing");
+  revalidatePath("/admin");
 }

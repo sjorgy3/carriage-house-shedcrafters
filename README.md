@@ -8,6 +8,7 @@ Public website plus a private admin portal (a simple CRM) for the business, host
   - **Leads**: every new contact waits in a to-do list until someone ticks **Reached out** or **crosses it off**. The dashboard shows who's been waiting longest.
   - **Job tracker**: each job has Overview, Expenses and Payments tabs. On Expenses, take a photo of a receipt or pick one from Photos (or a PDF), and Claude lists every item on it as an expense on that job. Lines can be fixed, added or entered by hand.
   - **Calendar**: a month view of scheduled jobs, plus a private feed anyone on the team can add to Google Calendar. Jobs can also be pushed to a shared Google Calendar (step 2 below).
+  - **Marketing**: visitors, where they came from (Google Ads, search, social...), what they tap, where they leave, quote-form drop-off, and cost per lead from ad spend entered each month. The website's `public/analytics.js` sends visits and taps to `/api/t` (no names or IP addresses), skipping bots and browsers that have signed in to the admin portal. It also still reports to Google Analytics and Google Ads.
   - **Finances**: quoted price, expenses by category, payments received, balance due and profit for each job, plus yearly totals on the dashboard.
   - **Users**: anyone can create an account, but they see nothing until an admin approves them.
 

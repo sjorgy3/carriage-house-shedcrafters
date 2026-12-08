@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
+import { isUuid, row, rows } from "@/lib/db";
 import { day, money, sum, today } from "@/lib/format";
 import { EXPENSE_CATEGORIES, PAYMENT_METHODS, label, type Expense, type Job, type Payment } from "@/lib/constants";
 import { calendarConfigured } from "@/lib/calendar";
@@ -12,24 +13,23 @@ export const metadata = { title: "Job" };
 
 export default async function JobPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ calendar?: string }> }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  const { supabase } = await requireAdmin();
-  const [{ data: job }, { data: expenses }, { data: payments }, { data: contacts }] = await Promise.all([
-    supabase.from("jobs").select("*").eq("id", id).maybeSingle<Job>(),
-    supabase.from("job_expenses").select("*").eq("job_id", id).order("spent_on", { ascending: false }),
-    supabase.from("job_payments").select("*").eq("job_id", id).order("paid_on", { ascending: false }),
-    supabase.from("contacts").select("id,name").order("name"),
+  await requireAdmin();
+  if (!isUuid(id)) notFound();
+  const [job, exp, pay, contacts] = await Promise.all([
+    row<Job>("select * from jobs where id = $1", [id]),
+    rows<Expense>("select * from job_expenses where job_id = $1 order by spent_on desc, created_at desc", [id]),
+    rows<Payment>("select * from job_payments where job_id = $1 order by paid_on desc, created_at desc", [id]),
+    rows<{ id: string; name: string }>("select id, name from contacts order by name"),
   ]);
   if (!job) notFound();
 
-  const exp = (expenses || []) as Expense[];
-  const pay = (payments || []) as Payment[];
-  const quoted = Number(job.quoted_amount);
+  const quoted = job.quoted_amount;
   const spent = sum(exp);
   const paid = sum(pay);
   const profit = quoted - spent;
   const margin = quoted > 0 ? Math.round((profit / quoted) * 100) : null;
   const byCategory = EXPENSE_CATEGORIES.map((c) => [c, sum(exp.filter((e) => e.category === c))] as const).filter(([, v]) => v > 0);
-  const contactName = contacts?.find((c) => c.id === job.contact_id)?.name;
+  const contactName = contacts.find((c) => c.id === job.contact_id)?.name;
 
   return (
     <div className="stack-lg">
@@ -104,7 +104,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
       <section className="card">
         <h2>Job details</h2>
         <form action={updateJob.bind(null, job.id)} className="stack">
-          <JobFields j={job} contacts={contacts || []} />
+          <JobFields j={job} contacts={contacts} />
           <div><button className="btn btn-copper">Save changes</button></div>
         </form>
       </section>

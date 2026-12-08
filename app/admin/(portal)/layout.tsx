@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
-import { signOut } from "../actions";
 import Nav from "./Nav";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +11,7 @@ export default async function PortalLayout({ children }: { children: React.React
   const { profile } = viewer;
 
   const signOutForm = (
-    <form action={signOut}><button className="link">Sign out</button></form>
+    <form action="/admin/auth/logout" method="post"><button className="link">Sign out</button></form>
   );
 
   if (profile.role !== "admin") {

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createServiceClient } from "@/lib/supabase/admin";
+import { insert } from "@/lib/db";
 
 // Receives quote requests from the website form and saves them as contacts.
 
@@ -30,7 +30,8 @@ export async function POST(req: Request) {
   }
 
   const optedIn = body.opted_in === true;
-  const { error } = await createServiceClient().from("contacts").insert({
+  try {
+    await insert("contacts", {
     name,
     phone,
     email,
@@ -43,8 +44,8 @@ export async function POST(req: Request) {
     source: "website",
     opted_in: optedIn,
     opted_in_at: optedIn ? new Date().toISOString() : null,
-  });
-  if (error) {
+    });
+  } catch (error) {
     console.error("lead insert failed", error);
     return NextResponse.json({ error: "Could not save request" }, { status: 500 });
   }

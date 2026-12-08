@@ -1,7 +1,9 @@
 import "server-only";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { createClient } from "./supabase/server";
-import { createServiceClient } from "./supabase/admin";
+import { CognitoJwtVerifier } from "aws-jwt-verify";
+import { cognito, ID_COOKIE } from "./cognito";
+import { row } from "./db";
 
 export type Profile = { id: string; email: string; full_name: string | null; role: "pending" | "admin" };
 
@@ -9,28 +11,39 @@ function adminEmails(): string[] {
   return (process.env.ADMIN_EMAILS || "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
 }
 
-/** Signed-in user and profile. Promotes the user to admin if their email is listed in ADMIN_EMAILS. */
-export async function getViewer(): Promise<{ profile: Profile } | null> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
-
-  let { data: profile } = await supabase.from("profiles").select("id,email,full_name,role").eq("id", user.id).maybeSingle<Profile>();
-  const email = (user.email || "").toLowerCase();
-  const shouldBeAdmin = user.email_confirmed_at && adminEmails().includes(email);
-
-  if (!profile || (shouldBeAdmin && profile.role !== "admin")) {
-    const svc = createServiceClient();
-    const { data } = await svc
-      .from("profiles")
-      .upsert(
-        { id: user.id, email: user.email!, full_name: (user.user_metadata?.full_name as string) || "", ...(shouldBeAdmin ? { role: "admin" } : {}) },
-        { onConflict: "id" },
-      )
-      .select("id,email,full_name,role")
-      .single<Profile>();
-    profile = data;
+let verifier: ReturnType<typeof CognitoJwtVerifier.create<{ userPoolId: string; tokenUse: "id"; clientId: string }>> | null = null;
+function idVerifier() {
+  if (!verifier) {
+    const { userPoolId, clientId } = cognito();
+    verifier = CognitoJwtVerifier.create({ userPoolId, tokenUse: "id", clientId });
   }
+  return verifier;
+}
+
+/**
+ * The signed-in user's profile, or null. Checks the Cognito ID token's signature, then creates
+ * or updates their profile. Verified emails listed in ADMIN_EMAILS become admins automatically.
+ */
+export async function getViewer(): Promise<{ profile: Profile } | null> {
+  const token = (await cookies()).get(ID_COOKIE)?.value;
+  if (!token) return null;
+  let claims;
+  try {
+    claims = await idVerifier().verify(token);
+  } catch {
+    return null;
+  }
+  const email = String(claims.email || "").toLowerCase();
+  if (!email) return null;
+  const makeAdmin = claims.email_verified === true && adminEmails().includes(email);
+  const profile = await row<Profile>(
+    `insert into profiles (id, email, full_name, role) values ($1, $2, $3, $4)
+     on conflict (id) do update set email = excluded.email,
+       full_name = coalesce(nullif(excluded.full_name, ''), profiles.full_name),
+       role = case when $4 = 'admin' then 'admin' else profiles.role end
+     returning id, email, full_name, role`,
+    [claims.sub, email, String(claims.name || ""), makeAdmin ? "admin" : "pending"],
+  );
   return profile ? { profile } : null;
 }
 
@@ -39,5 +52,5 @@ export async function requireAdmin() {
   const viewer = await getViewer();
   if (!viewer) redirect("/admin/login");
   if (viewer.profile.role !== "admin") redirect("/admin");
-  return { ...viewer, supabase: await createClient() };
+  return viewer;
 }

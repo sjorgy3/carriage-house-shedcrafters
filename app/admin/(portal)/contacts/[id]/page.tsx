@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
+import { isUuid, row, rows } from "@/lib/db";
 import { day, money, stamp } from "@/lib/format";
 import { label, type Contact, type Job } from "@/lib/constants";
 import { deleteContact, setOptIn, updateContact } from "../../../actions";
@@ -11,10 +12,11 @@ export const metadata = { title: "Contact" };
 
 export default async function ContactPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { supabase } = await requireAdmin();
-  const [{ data: c }, { data: jobs }] = await Promise.all([
-    supabase.from("contacts").select("*").eq("id", id).maybeSingle<Contact>(),
-    supabase.from("jobs").select("*").eq("contact_id", id).order("start_date", { ascending: false }),
+  await requireAdmin();
+  if (!isUuid(id)) notFound();
+  const [c, jobs] = await Promise.all([
+    row<Contact>("select * from contacts where id = $1", [id]),
+    rows<Job>("select * from jobs where contact_id = $1 order by start_date desc nulls last", [id]),
   ]);
   if (!c) notFound();
   const digits = (c.phone || "").replace(/\D/g, "");
@@ -63,9 +65,9 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
 
       <section className="card">
         <h2>Jobs</h2>
-        {(jobs as Job[] | null)?.length ? (
+        {jobs.length ? (
           <ul className="list">
-            {(jobs as Job[]).map((j) => (
+            {jobs.map((j) => (
               <li key={j.id}>
                 <Link href={`/admin/jobs/${j.id}`}><b>{j.title}</b><span className="muted">{day(j.start_date)} · {money(j.quoted_amount)}</span></Link>
                 <span className={`pill ${j.status}`}>{label(j.status)}</span>

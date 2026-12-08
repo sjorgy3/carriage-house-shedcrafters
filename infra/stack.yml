@@ -1,0 +1,159 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Carriage House ShedCrafters admin portal - Postgres database and Cognito logins.
+
+# Deploy (see README):
+#   aws cloudformation deploy --profile carriage --region us-west-2 \
+#     --stack-name carriage-crm --template-file infra/stack.yml \
+#     --parameter-overrides AppUrl=https://www.carriagehousesheds.com
+
+Parameters:
+  AppUrl:
+    Type: String
+    Default: http://localhost:3000
+    Description: Public address of the site, without a trailing slash. Used for login redirects.
+  ExtraAppUrl:
+    Type: String
+    Default: http://localhost:3000
+    Description: A second address allowed to sign in, such as the Amplify preview address.
+  LoginDomainPrefix:
+    Type: String
+    Default: carriage-house-sheds-admin
+    Description: Prefix for the hosted sign-in page (<prefix>.auth.us-west-2.amazoncognito.com). Must be unique across AWS.
+
+Resources:
+  # ---------- Database ----------
+  # The website runs on Amplify Hosting, which cannot reach a private VPC, so the database
+  # accepts connections from the internet. Connections must use TLS (rds.force_ssl is on by
+  # default in Postgres 15+) and the password is a generated secret in Secrets Manager.
+  DbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Carriage House CRM database (Postgres over TLS)
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          CidrIp: 0.0.0.0/0
+      Tags: [{ Key: Name, Value: carriage-crm-db }]
+
+  Database:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      DBInstanceIdentifier: carriage-crm
+      Engine: postgres
+      EngineVersion: "17.12"
+      DBInstanceClass: db.t4g.micro
+      AllocatedStorage: "20"
+      StorageType: gp3
+      StorageEncrypted: true
+      DBName: crm
+      MasterUsername: crm_admin
+      ManageMasterUserPassword: true
+      PubliclyAccessible: true
+      VPCSecurityGroups: [!GetAtt DbSecurityGroup.GroupId]
+      MultiAZ: false
+      BackupRetentionPeriod: 7
+      PreferredBackupWindow: "09:00-09:30"          # 2-2:30 AM Mountain
+      PreferredMaintenanceWindow: "sun:09:30-sun:10:30"
+      AutoMinorVersionUpgrade: true
+      DeletionProtection: true
+      CopyTagsToSnapshot: true
+      Tags: [{ Key: app, Value: carriage-crm }]
+
+  # ---------- Logins ----------
+  # Anyone can create an account, but the app shows nothing until an admin approves them
+  # (or their email is in ADMIN_EMAILS).
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: carriage-crm-users
+      DeletionProtection: ACTIVE
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      UsernameConfiguration: { CaseSensitive: false }
+      AccountRecoverySetting:
+        RecoveryMechanisms: [{ Name: verified_email, Priority: 1 }]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireLowercase: false
+          RequireUppercase: false
+          RequireNumbers: false
+          RequireSymbols: false
+          TemporaryPasswordValidityDays: 7
+      Schema:
+        - Name: name
+          AttributeDataType: String
+          Required: true
+          Mutable: true
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: false
+        # Sent by: aws cognito-idp admin-create-user (see README, "Inviting people")
+        InviteMessageTemplate:
+          EmailSubject: "You're invited to the Carriage House admin"
+          EmailMessage: !Sub |
+            <p>Hi! You've been added to the Carriage House ShedCrafters admin, where leads, jobs and money are tracked.</p>
+            <p><b>To get started:</b></p>
+            <ol>
+              <li>Go to <a href="${AppUrl}/admin">${AppUrl}/admin</a> and click <b>Sign in</b></li>
+              <li>Email: {username}</li>
+              <li>Temporary password: <b>{####}</b></li>
+              <li>Choose your own password, and you're in.</li>
+            </ol>
+            <p>The temporary password works for 7 days.</p>
+      UserPoolTags: { app: carriage-crm }
+
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      UserPoolId: !Ref UserPool
+      Domain: !Ref LoginDomainPrefix
+      ManagedLoginVersion: 2
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: carriage-crm-web
+      UserPoolId: !Ref UserPool
+      GenerateSecret: true
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, email, profile]
+      SupportedIdentityProviders: [COGNITO]
+      CallbackURLs:
+        - !Sub "${AppUrl}/admin/auth/callback"
+        - !Sub "${ExtraAppUrl}/admin/auth/callback"
+        - http://localhost:3000/admin/auth/callback
+      LogoutURLs:
+        - !Sub "${AppUrl}/admin/login"
+        - !Sub "${ExtraAppUrl}/admin/login"
+        - http://localhost:3000/admin/login
+      ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      IdTokenValidity: 60
+      AccessTokenValidity: 60
+      RefreshTokenValidity: 30
+      TokenValidityUnits: { IdToken: minutes, AccessToken: minutes, RefreshToken: days }
+
+  LoginBranding:
+    Type: AWS::Cognito::ManagedLoginBranding
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientId: !Ref UserPoolClient
+      UseCognitoProvidedValues: true
+
+Outputs:
+  DbHost:
+    Value: !GetAtt Database.Endpoint.Address
+  DbSecretArn:
+    Description: Secrets Manager secret holding the database username and password.
+    Value: !GetAtt Database.MasterUserSecret.SecretArn
+  UserPoolId:
+    Value: !Ref UserPool
+  ClientId:
+    Value: !Ref UserPoolClient
+  LoginDomain:
+    Value: !Sub "https://${LoginDomainPrefix}.auth.${AWS::Region}.amazoncognito.com"

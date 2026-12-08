@@ -1,33 +1,33 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { cookieBase, ID_COOKIE, REFRESH_COOKIE, secondsLeft, tokenRequest } from "./lib/cognito";
 
-// Keeps the admin login session fresh and sends signed-out visitors to the login page.
+// Keeps the admin login fresh (Cognito ID tokens last an hour; the refresh token 30 days)
+// and sends signed-out visitors to the login page. Pages still verify the token themselves.
 export async function middleware(request: NextRequest) {
-  let response = NextResponse.next({ request });
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return response;
-
-  const supabase = createServerClient(url, key, {
-    cookies: {
-      getAll: () => request.cookies.getAll(),
-      setAll: (list) => {
-        list.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
-        list.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
-      },
-    },
-  });
-  const { data: { user } } = await supabase.auth.getUser();
-
   const path = request.nextUrl.pathname;
-  const isPublic = path.startsWith("/admin/login") || path.startsWith("/admin/auth");
-  if (!user && !isPublic) {
-    const to = request.nextUrl.clone();
-    to.pathname = "/admin/login";
-    to.search = "";
-    return NextResponse.redirect(to);
+  if (path.startsWith("/admin/login") || path.startsWith("/admin/auth")) return NextResponse.next();
+
+  const idToken = request.cookies.get(ID_COOKIE)?.value;
+  if (secondsLeft(idToken) > 120) return NextResponse.next();
+
+  const refresh = request.cookies.get(REFRESH_COOKIE)?.value;
+  if (refresh) {
+    const tokens = await tokenRequest({ grant_type: "refresh_token", refresh_token: refresh }).catch(() => null);
+    if (tokens?.id_token) {
+      request.cookies.set(ID_COOKIE, tokens.id_token); // so this request's page sees the new token
+      const res = NextResponse.next({ request });
+      res.cookies.set(ID_COOKIE, tokens.id_token, { ...cookieBase(request.url), maxAge: tokens.expires_in });
+      return res;
+    }
   }
-  return response;
+
+  const to = request.nextUrl.clone();
+  to.pathname = "/admin/login";
+  to.search = "";
+  const res = NextResponse.redirect(to);
+  res.cookies.delete({ name: ID_COOKIE, path: "/admin" });
+  if (refresh) res.cookies.delete({ name: REFRESH_COOKIE, path: "/admin" });
+  return res;
 }
 
 export const config = { matcher: ["/admin/:path*"] };

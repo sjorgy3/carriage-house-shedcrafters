@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
+import { rows } from "@/lib/db";
+import { contactFilter } from "@/lib/contacts";
 import { stamp } from "@/lib/format";
 import { CONTACT_STATUSES, label, type Contact } from "@/lib/constants";
 import { createContact } from "../../actions";
@@ -11,18 +13,11 @@ type Search = { q?: string; status?: string; optin?: string; new?: string };
 
 export default async function Contacts({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
-  const { supabase } = await requireAdmin();
+  await requireAdmin();
 
-  let query = supabase.from("contacts").select("*").order("created_at", { ascending: false }).limit(500);
-  if (sp.status && (CONTACT_STATUSES as readonly string[]).includes(sp.status)) query = query.eq("status", sp.status);
-  if (sp.optin === "yes") query = query.eq("opted_in", true);
-  if (sp.optin === "no") query = query.eq("opted_in", false);
-  const q = (sp.q || "").replace(/[%,()*\\]/g, " ").trim().slice(0, 80);
-  if (q) query = query.or(`name.ilike.%${q}%,phone.ilike.%${q}%,email.ilike.%${q}%,city.ilike.%${q}%`);
-  const { data, error } = await query;
-  const contacts = (data || []) as Contact[];
-
-  const exportHref = `/admin/contacts-export?${new URLSearchParams({ ...(sp.status ? { status: sp.status } : {}), ...(sp.optin ? { optin: sp.optin } : {}) })}`;
+  const f = contactFilter(sp);
+  const contacts = await rows<Contact>(`select * from contacts ${f.sql} order by created_at desc limit 500`, f.params);
+  const exportHref = `/admin/contacts-export?${new URLSearchParams({ ...(sp.status ? { status: sp.status } : {}), ...(sp.optin ? { optin: sp.optin } : {}), ...(sp.q ? { q: sp.q } : {}) })}`;
 
   return (
     <div className="stack-lg">
@@ -57,7 +52,6 @@ export default async function Contacts({ searchParams }: { searchParams: Promise
         {(sp.q || sp.status || sp.optin) && <Link href="/admin/contacts" className="link">Clear</Link>}
       </form>
 
-      {error && <p className="error">{error.message}</p>}
       <p className="muted small">{contacts.length} contact{contacts.length === 1 ? "" : "s"}</p>
 
       <div className="table">

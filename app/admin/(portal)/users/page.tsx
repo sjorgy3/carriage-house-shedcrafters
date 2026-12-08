@@ -1,4 +1,5 @@
 import { requireAdmin, type Profile } from "@/lib/auth";
+import { rows } from "@/lib/db";
 import { stamp } from "@/lib/format";
 import { setRole } from "../../actions";
 import ConfirmButton from "../../components/ConfirmButton";
@@ -6,9 +7,8 @@ import ConfirmButton from "../../components/ConfirmButton";
 export const metadata = { title: "Users" };
 
 export default async function Users() {
-  const { supabase, profile: me } = await requireAdmin();
-  const { data } = await supabase.from("profiles").select("id,email,full_name,role,created_at").order("created_at");
-  const users = (data || []) as (Profile & { created_at: string })[];
+  const { profile: me } = await requireAdmin();
+  const users = await rows<Profile & { created_at: string }>("select id, email, full_name, role, created_at from profiles order by created_at");
   const pending = users.filter((u) => u.role !== "admin");
   const admins = users.filter((u) => u.role === "admin");
 
@@ -44,7 +44,7 @@ export default async function Users() {
             </li>
           ))}
         </ul>
-        <p className="muted small">People listed in the ADMIN_EMAILS setting are made admins automatically when they sign in.</p>
+        <p className="muted small">People listed in the ADMIN_EMAILS setting are made admins automatically when they sign in with a verified email.</p>
       </section>
     </div>
   );

@@ -1,15 +1,32 @@
-import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { appUrl, cookieBase, ID_COOKIE, OAUTH_COOKIE, REFRESH_COOKIE, tokenRequest } from "@/lib/cognito";
 
-// Landing page for the "confirm your email" and "reset password" links Supabase sends.
-export async function GET(request: Request) {
+// Cognito sends people back here after they sign in. Trade the one-time code for tokens.
+export async function GET(request: NextRequest) {
   const url = new URL(request.url);
+  const base = appUrl(request.url);
+  const fail = (why: string) => {
+    const res = NextResponse.redirect(`${base}/admin/login?error=${why}`);
+    res.cookies.delete({ name: OAUTH_COOKIE, path: "/admin" });
+    return res;
+  };
+
+  const [state, verifier] = (request.cookies.get(OAUTH_COOKIE)?.value || "").split(".");
   const code = url.searchParams.get("code");
-  const next = url.searchParams.get("next");
-  if (code) {
-    const supabase = await createClient();
-    await supabase.auth.exchangeCodeForSession(code);
-  }
-  const safeNext = next && next.startsWith("/admin") ? next : "/admin";
-  return NextResponse.redirect(new URL(safeNext, url.origin));
+  if (!code || !state || !verifier || url.searchParams.get("state") !== state) return fail("expired");
+
+  const tokens = await tokenRequest({
+    grant_type: "authorization_code",
+    code,
+    redirect_uri: `${base}/admin/auth/callback`,
+    code_verifier: verifier,
+  }).catch(() => null);
+  if (!tokens?.id_token) return fail("signin");
+
+  const res = NextResponse.redirect(`${base}/admin`);
+  const opts = cookieBase(request.url);
+  res.cookies.set(ID_COOKIE, tokens.id_token, { ...opts, maxAge: tokens.expires_in });
+  if (tokens.refresh_token) res.cookies.set(REFRESH_COOKIE, tokens.refresh_token, { ...opts, maxAge: 30 * 24 * 3600 });
+  res.cookies.delete({ name: OAUTH_COOKIE, path: "/admin" });
+  return res;
 }

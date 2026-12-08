@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { requireAdmin } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { db, insert, isUuid, row, update } from "@/lib/db";
 import { syncJobToCalendar, deleteCalendarEvent } from "@/lib/calendar";
 import { CONTACT_STATUSES, EXPENSE_CATEGORIES, JOB_STATUSES, PAYMENT_METHODS, SOURCES, type Job } from "@/lib/constants";
 
@@ -19,7 +19,7 @@ const pick = <T extends readonly string[]>(f: FormData, k: string, allowed: T, f
 };
 const amount = (f: FormData, k: string) => {
   const n = Number(String(f.get(k) ?? "").replace(/[$,\s]/g, ""));
-  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : 0;
+  return Number.isFinite(n) && n >= 0 && n < 1e10 ? Math.round(n * 100) / 100 : 0;
 };
 const date = (f: FormData, k: string) => {
   const v = String(f.get(k) ?? "");
@@ -28,18 +28,14 @@ const date = (f: FormData, k: string) => {
 const fail = (msg: string): never => {
   throw new Error(msg);
 };
+const id = (v: string) => (isUuid(v) ? v : fail("Not found"));
+const now = () => new Date().toISOString();
 
 async function appUrl() {
   const h = await headers();
+  if (process.env.APP_URL) return process.env.APP_URL.replace(/\/$/, "");
   const host = h.get("x-forwarded-host") || h.get("host");
   return host ? `${h.get("x-forwarded-proto") || "https"}://${host}` : undefined;
-}
-
-// ---------- session ----------
-export async function signOut() {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
-  redirect("/admin/login");
 }
 
 // ---------- contacts ----------
@@ -61,52 +57,34 @@ function contactFields(f: FormData) {
 }
 
 export async function createContact(f: FormData) {
-  const { supabase } = await requireAdmin();
+  await requireAdmin();
   const optedIn = f.get("opted_in") === "on";
-  const { data, error } = await supabase
-    .from("contacts")
-    .insert({ ...contactFields(f), opted_in: optedIn, opted_in_at: optedIn ? new Date().toISOString() : null })
-    .select("id")
-    .single();
-  if (error) fail(error.message);
+  const created = await insert("contacts", { ...contactFields(f), opted_in: optedIn, opted_in_at: optedIn ? now() : null });
   revalidatePath("/admin/contacts");
-  redirect(`/admin/contacts/${data!.id}`);
+  redirect(`/admin/contacts/${created.id}`);
 }
 
-export async function updateContact(id: string, f: FormData) {
-  const { supabase } = await requireAdmin();
-  const { error } = await supabase.from("contacts").update({ ...contactFields(f), updated_at: new Date().toISOString() }).eq("id", id);
-  if (error) fail(error.message);
+export async function updateContact(contactId: string, f: FormData) {
+  await requireAdmin();
+  await update("contacts", id(contactId), { ...contactFields(f), updated_at: now() });
   revalidatePath("/admin/contacts");
-  revalidatePath(`/admin/contacts/${id}`);
+  revalidatePath(`/admin/contacts/${contactId}`);
 }
 
 /** Records when someone agreed to (or withdrew from) being contacted. */
-export async function setOptIn(id: string, optedIn: boolean) {
-  const { supabase } = await requireAdmin();
-  const now = new Date().toISOString();
-  const { error } = await supabase
-    .from("contacts")
-    .update(optedIn ? { opted_in: true, opted_in_at: now, opted_out_at: null, updated_at: now } : { opted_in: false, opted_out_at: now, updated_at: now })
-    .eq("id", id);
-  if (error) fail(error.message);
+export async function setOptIn(contactId: string, optedIn: boolean) {
+  await requireAdmin();
+  const t = now();
+  await update("contacts", id(contactId), optedIn
+    ? { opted_in: true, opted_in_at: t, opted_out_at: null, updated_at: t }
+    : { opted_in: false, opted_out_at: t, updated_at: t });
   revalidatePath("/admin/contacts");
-  revalidatePath(`/admin/contacts/${id}`);
+  revalidatePath(`/admin/contacts/${contactId}`);
 }
 
-export async function setContactStatus(id: string, status: string) {
-  const { supabase } = await requireAdmin();
-  if (!(CONTACT_STATUSES as readonly string[]).includes(status)) fail("Unknown status");
-  const { error } = await supabase.from("contacts").update({ status, updated_at: new Date().toISOString() }).eq("id", id);
-  if (error) fail(error.message);
-  revalidatePath("/admin/contacts");
-  revalidatePath(`/admin/contacts/${id}`);
-}
-
-export async function deleteContact(id: string) {
-  const { supabase } = await requireAdmin();
-  const { error } = await supabase.from("contacts").delete().eq("id", id);
-  if (error) fail(error.message);
+export async function deleteContact(contactId: string) {
+  await requireAdmin();
+  await db().query("delete from contacts where id = $1", [id(contactId)]);
   revalidatePath("/admin/contacts");
   redirect("/admin/contacts");
 }
@@ -115,9 +93,10 @@ export async function deleteContact(id: string) {
 function jobFields(f: FormData) {
   const start = date(f, "start_date");
   const end = date(f, "end_date");
+  const contact = str(f, "contact_id", 40);
   return {
     title: str(f, "title", 200) ?? fail("Job name is required"),
-    contact_id: str(f, "contact_id", 40),
+    contact_id: isUuid(contact) ? contact : null,
     project_type: str(f, "project_type", 60),
     address: str(f, "address", 300),
     status: pick(f, "status", JOB_STATUSES, "estimate"),
@@ -129,15 +108,13 @@ function jobFields(f: FormData) {
 }
 
 /** Pushes the job to Google Calendar. Returns an error message instead of failing the save. */
-async function syncCalendar(supabase: Awaited<ReturnType<typeof createClient>>, job: Job): Promise<string | null> {
+async function syncCalendar(job: Job): Promise<string | null> {
   try {
-    let contact: { name: string; phone: string | null } | null = null;
-    if (job.contact_id) {
-      const { data } = await supabase.from("contacts").select("name,phone").eq("id", job.contact_id).maybeSingle();
-      contact = data;
-    }
+    const contact = job.contact_id
+      ? await row<{ name: string; phone: string | null }>("select name, phone from contacts where id = $1", [job.contact_id])
+      : null;
     const eventId = await syncJobToCalendar(job, { contactName: contact?.name, contactPhone: contact?.phone ?? undefined, appUrl: await appUrl() });
-    if (eventId !== job.calendar_event_id) await supabase.from("jobs").update({ calendar_event_id: eventId }).eq("id", job.id);
+    if (eventId !== job.calendar_event_id) await update("jobs", job.id, { calendar_event_id: eventId });
     return null;
   } catch (e) {
     console.error(e);
@@ -146,103 +123,92 @@ async function syncCalendar(supabase: Awaited<ReturnType<typeof createClient>>, 
 }
 
 export async function createJob(f: FormData) {
-  const { supabase } = await requireAdmin();
-  const { data, error } = await supabase.from("jobs").insert(jobFields(f)).select("*").single<Job>();
-  if (error) fail(error.message);
-  const calErr = await syncCalendar(supabase, data!);
-  if (data!.contact_id) {
-    await supabase.from("contacts").update({ status: "won" }).eq("id", data!.contact_id).in("status", ["new", "contacted", "quoted"]);
+  await requireAdmin();
+  const job = await insert<Job>("jobs", jobFields(f), "*");
+  const calErr = await syncCalendar(job);
+  if (job.contact_id) {
+    await db().query("update contacts set status = 'won', updated_at = now() where id = $1 and status in ('new', 'contacted', 'quoted')", [job.contact_id]);
   }
   revalidatePath("/admin/jobs");
-  redirect(`/admin/jobs/${data!.id}${calErr ? "?calendar=failed" : ""}`);
+  redirect(`/admin/jobs/${job.id}${calErr ? "?calendar=failed" : ""}`);
 }
 
-export async function updateJob(id: string, f: FormData) {
-  const { supabase } = await requireAdmin();
-  const { data, error } = await supabase
-    .from("jobs")
-    .update({ ...jobFields(f), updated_at: new Date().toISOString() })
-    .eq("id", id)
-    .select("*")
-    .single<Job>();
-  if (error) fail(error.message);
-  const calErr = await syncCalendar(supabase, data!);
+export async function updateJob(jobId: string, f: FormData) {
+  await requireAdmin();
+  const job = (await update<Job>("jobs", id(jobId), { ...jobFields(f), updated_at: now() }, "*")) ?? fail("Job not found");
+  const calErr = await syncCalendar(job);
   revalidatePath("/admin/jobs");
-  revalidatePath(`/admin/jobs/${id}`);
-  if (calErr) redirect(`/admin/jobs/${id}?calendar=failed`);
+  revalidatePath(`/admin/jobs/${jobId}`);
+  if (calErr) redirect(`/admin/jobs/${jobId}?calendar=failed`);
 }
 
-export async function resyncJob(id: string) {
-  const { supabase } = await requireAdmin();
-  const { data } = await supabase.from("jobs").select("*").eq("id", id).single<Job>();
-  if (!data) fail("Job not found");
-  const calErr = await syncCalendar(supabase, data!);
-  revalidatePath(`/admin/jobs/${id}`);
-  redirect(`/admin/jobs/${id}?calendar=${calErr ? "failed" : "synced"}`);
+export async function resyncJob(jobId: string) {
+  await requireAdmin();
+  const job = (await row<Job>("select * from jobs where id = $1", [id(jobId)])) ?? fail("Job not found");
+  const calErr = await syncCalendar(job);
+  revalidatePath(`/admin/jobs/${jobId}`);
+  redirect(`/admin/jobs/${jobId}?calendar=${calErr ? "failed" : "synced"}`);
 }
 
-export async function deleteJob(id: string) {
-  const { supabase } = await requireAdmin();
-  const { data } = await supabase.from("jobs").select("calendar_event_id").eq("id", id).maybeSingle();
+export async function deleteJob(jobId: string) {
+  await requireAdmin();
+  const job = await row<{ calendar_event_id: string | null }>("select calendar_event_id from jobs where id = $1", [id(jobId)]);
   try {
-    await deleteCalendarEvent(data?.calendar_event_id ?? null);
+    await deleteCalendarEvent(job?.calendar_event_id ?? null);
   } catch (e) {
     console.error(e);
   }
-  const { error } = await supabase.from("jobs").delete().eq("id", id);
-  if (error) fail(error.message);
+  await db().query("delete from jobs where id = $1", [jobId]);
   revalidatePath("/admin/jobs");
   redirect("/admin/jobs");
 }
 
 // ---------- finances ----------
 export async function addExpense(jobId: string, f: FormData) {
-  const { supabase } = await requireAdmin();
+  await requireAdmin();
   const value = amount(f, "amount");
   if (!value) fail("Enter an amount");
-  const { error } = await supabase.from("job_expenses").insert({
-    job_id: jobId,
+  await insert("job_expenses", {
+    job_id: id(jobId),
     spent_on: date(f, "spent_on") ?? undefined,
     category: pick(f, "category", EXPENSE_CATEGORIES, "materials"),
     description: str(f, "description", 300),
     amount: value,
   });
-  if (error) fail(error.message);
   revalidatePath(`/admin/jobs/${jobId}`);
 }
 
-export async function deleteExpense(jobId: string, id: string) {
-  const { supabase } = await requireAdmin();
-  await supabase.from("job_expenses").delete().eq("id", id).eq("job_id", jobId);
+export async function deleteExpense(jobId: string, expenseId: string) {
+  await requireAdmin();
+  await db().query("delete from job_expenses where id = $1 and job_id = $2", [id(expenseId), id(jobId)]);
   revalidatePath(`/admin/jobs/${jobId}`);
 }
 
 export async function addPayment(jobId: string, f: FormData) {
-  const { supabase } = await requireAdmin();
+  await requireAdmin();
   const value = amount(f, "amount");
   if (!value) fail("Enter an amount");
-  const { error } = await supabase.from("job_payments").insert({
-    job_id: jobId,
+  await insert("job_payments", {
+    job_id: id(jobId),
     paid_on: date(f, "paid_on") ?? undefined,
     method: pick(f, "method", PAYMENT_METHODS, "check"),
     note: str(f, "note", 300),
     amount: value,
   });
-  if (error) fail(error.message);
   revalidatePath(`/admin/jobs/${jobId}`);
 }
 
-export async function deletePayment(jobId: string, id: string) {
-  const { supabase } = await requireAdmin();
-  await supabase.from("job_payments").delete().eq("id", id).eq("job_id", jobId);
+export async function deletePayment(jobId: string, paymentId: string) {
+  await requireAdmin();
+  await db().query("delete from job_payments where id = $1 and job_id = $2", [id(paymentId), id(jobId)]);
   revalidatePath(`/admin/jobs/${jobId}`);
 }
 
 // ---------- users ----------
 export async function setRole(userId: string, role: "admin" | "pending") {
-  const { supabase, profile } = await requireAdmin();
+  const { profile } = await requireAdmin();
+  if (role !== "admin" && role !== "pending") fail("Unknown role");
   if (userId === profile.id && role !== "admin") fail("You can't remove your own admin access.");
-  const { error } = await supabase.from("profiles").update({ role }).eq("id", userId);
-  if (error) fail(error.message);
+  await db().query("update profiles set role = $1 where id = $2", [role, userId]);
   revalidatePath("/admin/users");
 }

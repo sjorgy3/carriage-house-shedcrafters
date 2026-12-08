@@ -16,3 +16,18 @@ export const sum = (rows: { amount: number | string }[] | null | undefined) =>
   (rows || []).reduce((t, r) => t + Number(r.amount || 0), 0);
 
 export const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Denver" });
+
+/** "just now", "5 min ago", "3 hr ago", "2 days ago", then a date. */
+export function ago(d: string | null | undefined) {
+  if (!d) return "";
+  const mins = Math.round((Date.now() - new Date(d).getTime()) / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min ago`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `${hrs} hr ago`;
+  const days = Math.round(hrs / 24);
+  if (days < 14) return `${days} day${days === 1 ? "" : "s"} ago`;
+  return day(d);
+}
+
+export const hoursSince = (d: string | null | undefined) => (d ? (Date.now() - new Date(d).getTime()) / 3.6e6 : 0);

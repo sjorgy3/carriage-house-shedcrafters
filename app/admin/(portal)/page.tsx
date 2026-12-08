@@ -1,92 +1,142 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { row, rows } from "@/lib/db";
-import { day, money, stamp, today } from "@/lib/format";
-import { label, type Contact, type Job } from "@/lib/constants";
-import { calendarConfigured } from "@/lib/calendar";
+import { ago, day, money, today } from "@/lib/format";
+import { label, type Job } from "@/lib/constants";
+import LeadRow, { type Lead } from "../components/LeadRow";
 
 export const metadata = { title: "Dashboard" };
 
-export default async function Dashboard() {
-  await requireAdmin();
-  const now = today();
-  const yearStart = `${now.slice(0, 4)}-01-01`;
+const LEAD_COLS = `id, name, phone, email, city, project, details, timeline, message, source, created_at,
+  reached_out_at, reached_out_by, crossed_off_at, crossed_off_by`;
 
-  const [counts, upcoming, recent, totals] = await Promise.all([
-    row<{ new_leads: number; opted_in: number }>(
-      "select count(*) filter (where status = 'new') as new_leads, count(*) filter (where opted_in) as opted_in from contacts"),
+type LeadStats = { todo: number; late: number; this_week: number; reached_30: number; median_hours: number | null };
+type Money = { collected: number; spent: number; outstanding: number; month_collected: number };
+type FollowUp = { id: string; name: string; project: string | null; status: string; reached_out_at: string; reached_out_by: string | null };
+
+export default async function Dashboard() {
+  const { profile } = await requireAdmin();
+  const now = today();
+  const year = now.slice(0, 4);
+
+  const [stats, toCall, followUps, upcoming, cash] = await Promise.all([
+    row<LeadStats>(
+      `select
+         count(*) filter (where crossed_off_at is null and reached_out_at is null) as todo,
+         count(*) filter (where crossed_off_at is null and reached_out_at is null and created_at < now() - interval '24 hours') as late,
+         count(*) filter (where created_at >= now() - interval '7 days') as this_week,
+         count(*) filter (where reached_out_at >= now() - interval '30 days') as reached_30,
+         percentile_cont(0.5) within group (order by extract(epoch from reached_out_at - created_at) / 3600)
+           filter (where reached_out_at >= now() - interval '30 days') as median_hours
+       from contacts`),
+    rows<Lead>(
+      `select ${LEAD_COLS} from contacts where crossed_off_at is null and reached_out_at is null
+       order by created_at asc limit 8`),
+    rows<FollowUp>(
+      `select id, name, project, status, reached_out_at, reached_out_by from contacts
+       where crossed_off_at is null and reached_out_at is not null and status in ('contacted', 'quoted')
+       order by reached_out_at desc limit 6`),
     rows<Job>(
-      "select * from jobs where end_date >= $1 and status in ('scheduled', 'in_progress', 'estimate') order by start_date limit 6", [now]),
-    rows<Contact>("select * from contacts order by created_at desc limit 6"),
-    row<{ collected: number; spent: number; outstanding: number }>(
+      `select * from jobs where coalesce(end_date, start_date) >= $1 and status in ('scheduled', 'in_progress', 'estimate')
+       order by start_date nulls last limit 6`, [now]),
+    row<Money>(
       `select
          (select coalesce(sum(amount), 0) from job_payments where paid_on >= $1) as collected,
          (select coalesce(sum(amount), 0) from job_expenses where spent_on >= $1) as spent,
+         (select coalesce(sum(amount), 0) from job_payments where paid_on >= $2) as month_collected,
          (select coalesce(sum(greatest(0, j.quoted_amount - coalesce((select sum(p.amount) from job_payments p where p.job_id = j.id), 0))), 0)
-            from jobs j where j.status in ('scheduled', 'in_progress', 'completed')) as outstanding`, [yearStart]),
+            from jobs j where j.status in ('scheduled', 'in_progress', 'completed')) as outstanding`,
+      [`${year}-01-01`, `${now.slice(0, 7)}-01`]),
   ]);
-  const collected = totals?.collected ?? 0;
-  const spent = totals?.spent ?? 0;
-  const outstanding = totals?.outstanding ?? 0;
+
+  const todo = stats?.todo ?? 0;
+  const late = stats?.late ?? 0;
+  const median = stats?.median_hours;
+  const collected = cash?.collected ?? 0;
+  const spent = cash?.spent ?? 0;
+  const firstName = (profile.full_name || "").split(/\s+/)[0];
 
   return (
     <div className="stack-lg">
       <div className="page-head">
-        <h1>Dashboard</h1>
+        <div>
+          <h1>{firstName ? `Hi ${firstName}` : "Dashboard"}</h1>
+          <p className="muted">
+            {todo === 0 ? "No one is waiting to hear back. Nice." : `${todo} lead${todo === 1 ? "" : "s"} waiting to hear from you${late ? `, ${late} for over a day` : ""}.`}
+          </p>
+        </div>
         <div className="actions">
-          <Link href="/admin/contacts?new=1" className="btn btn-line">Add contact</Link>
+          <Link href="/admin/contacts?new=1" className="btn btn-line">Add a lead</Link>
           <Link href="/admin/jobs/new" className="btn btn-copper">New job</Link>
         </div>
       </div>
 
       <section className="stats">
-        <Link href="/admin/contacts?status=new" className="stat"><small>New leads</small><b>{counts?.new_leads ?? 0}</b></Link>
-        <Link href="/admin/contacts?optin=yes" className="stat"><small>Opted-in contacts</small><b>{counts?.opted_in ?? 0}</b></Link>
-        <div className="stat"><small>Collected {now.slice(0, 4)}</small><b>{money(collected)}</b></div>
-        <div className="stat"><small>Expenses {now.slice(0, 4)}</small><b>{money(spent)}</b></div>
-        <div className="stat"><small>Profit {now.slice(0, 4)}</small><b className={collected - spent < 0 ? "neg" : ""}>{money(collected - spent)}</b></div>
-        <Link href="/admin/jobs" className="stat"><small>Still owed to you</small><b>{money(outstanding)}</b></Link>
+        <Link href="/admin/leads" className={`stat ${late ? "alert" : ""}`}><small>Need to reach out</small><b>{todo}</b></Link>
+        <Link href="/admin/leads?view=all" className="stat"><small>New leads this week</small><b>{stats?.this_week ?? 0}</b></Link>
+        <Link href="/admin/leads?view=reached" className="stat"><small>Reached out (30 days)</small><b>{stats?.reached_30 ?? 0}</b></Link>
+        <div className="stat"><small>Typical time to reach out</small><b>{median == null ? "—" : median < 1 ? `${Math.max(1, Math.round(median * 60))} min` : median < 48 ? `${Math.round(median)} hr` : `${Math.round(median / 24)} days`}</b></div>
       </section>
 
-      {!calendarConfigured() && (
-        <p className="notice">Google Calendar isn&apos;t connected yet, so jobs aren&apos;t being added to the calendar. See the setup guide in the README.</p>
-      )}
+      <section className="card">
+        <div className="card-head">
+          <h2>Reach out to these</h2>
+          <Link href="/admin/leads" className="link">All leads</Link>
+        </div>
+        {toCall.length ? (
+          <>
+            <p className="muted small" style={{ marginBottom: 4 }}>Longest waiting first. Tick the box after you call, text or email.</p>
+            <ul className="leads">{toCall.map((l) => <LeadRow key={l.id} lead={l} compact />)}</ul>
+            {todo > toCall.length && <p className="small"><Link href="/admin/leads" className="link">See all {todo} →</Link></p>}
+          </>
+        ) : (
+          <p className="muted">You&apos;re all caught up. New quote requests from the website show up here.</p>
+        )}
+      </section>
 
       <div className="two-col">
         <section className="card">
-          <div className="card-head"><h2>Upcoming jobs</h2><Link href="/admin/jobs" className="link">All jobs</Link></div>
+          <div className="card-head"><h2>Upcoming jobs</h2><Link href="/admin/calendar" className="link">Calendar</Link></div>
           {upcoming.length ? (
             <ul className="list">
               {upcoming.map((j) => (
                 <li key={j.id}>
                   <Link href={`/admin/jobs/${j.id}`}>
                     <b>{j.title}</b>
-                    <span className="muted">{day(j.start_date)}{j.end_date && j.end_date !== j.start_date ? ` – ${day(j.end_date)}` : ""}</span>
+                    <span className="muted">{j.start_date ? `${day(j.start_date)}${j.end_date && j.end_date !== j.start_date ? ` – ${day(j.end_date)}` : ""}` : "No date yet"}</span>
                   </Link>
                   <span className={`pill ${j.status}`}>{label(j.status)}</span>
                 </li>
               ))}
             </ul>
-          ) : <p className="muted">No upcoming jobs.</p>}
+          ) : <p className="muted">No upcoming jobs. <Link href="/admin/jobs/new" className="link">Schedule one</Link></p>}
         </section>
 
         <section className="card">
-          <div className="card-head"><h2>Latest contacts</h2><Link href="/admin/contacts" className="link">All contacts</Link></div>
-          {recent.length ? (
+          <div className="card-head"><h2>Follow up</h2><Link href="/admin/leads?view=reached" className="link">Reached out</Link></div>
+          {followUps.length ? (
             <ul className="list">
-              {recent.map((c) => (
+              {followUps.map((c) => (
                 <li key={c.id}>
                   <Link href={`/admin/contacts/${c.id}`}>
                     <b>{c.name}</b>
-                    <span className="muted">{[c.project, stamp(c.created_at)].filter(Boolean).join(" · ")}</span>
+                    <span className="muted">{[c.project, `reached out ${ago(c.reached_out_at)}${c.reached_out_by ? ` by ${c.reached_out_by.split(/\s+/)[0]}` : ""}`].filter(Boolean).join(" · ")}</span>
                   </Link>
                   <span className={`pill ${c.status}`}>{label(c.status)}</span>
                 </li>
               ))}
             </ul>
-          ) : <p className="muted">No contacts yet. Quote requests from the website show up here.</p>}
+          ) : <p className="muted">Leads you&apos;ve reached out to (but not won or crossed off yet) show up here so nobody slips through.</p>}
         </section>
       </div>
+
+      <section className="stats">
+        <div className="stat"><small>Collected this month</small><b>{money(cash?.month_collected)}</b></div>
+        <div className="stat"><small>Collected {year}</small><b>{money(collected)}</b></div>
+        <div className="stat"><small>Expenses {year}</small><b>{money(spent)}</b></div>
+        <div className="stat"><small>Profit {year}</small><b className={collected - spent < 0 ? "neg" : ""}>{money(collected - spent)}</b></div>
+        <Link href="/admin/jobs" className="stat"><small>Still owed to you</small><b>{money(cash?.outstanding)}</b></Link>
+      </section>
     </div>
   );
 }

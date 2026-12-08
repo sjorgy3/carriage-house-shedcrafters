@@ -6,6 +6,7 @@ import { headers } from "next/headers";
 import { requireAdmin } from "@/lib/auth";
 import { db, insert, isUuid, row, update } from "@/lib/db";
 import { syncJobToCalendar, deleteCalendarEvent } from "@/lib/calendar";
+import { resetFeedKey } from "@/lib/calendar-feed";
 import { CONTACT_STATUSES, EXPENSE_CATEGORIES, JOB_STATUSES, PAYMENT_METHODS, SOURCES, type Job } from "@/lib/constants";
 
 // ---------- helpers ----------
@@ -80,6 +81,42 @@ export async function setOptIn(contactId: string, optedIn: boolean) {
     : { opted_in: false, opted_out_at: t, updated_at: t });
   revalidatePath("/admin/contacts");
   revalidatePath(`/admin/contacts/${contactId}`);
+}
+
+// ---------- leads ----------
+function refreshLeads(contactId: string) {
+  revalidatePath("/admin");
+  revalidatePath("/admin/leads");
+  revalidatePath("/admin/contacts");
+  revalidatePath(`/admin/contacts/${contactId}`);
+}
+
+/** Ticks (or unticks) "we reached out". Moves a new lead to Contacted and back. */
+export async function setReachedOut(contactId: string, done: boolean) {
+  const { profile } = await requireAdmin();
+  const who = profile.full_name || profile.email;
+  await db().query(
+    done
+      ? `update contacts set reached_out_at = now(), reached_out_by = $2, updated_at = now(),
+           status = case when status = 'new' then 'contacted' else status end where id = $1`
+      : `update contacts set reached_out_at = null, reached_out_by = null, updated_at = now(),
+           status = case when status = 'contacted' then 'new' else status end where id = $1`,
+    done ? [id(contactId), who] : [id(contactId)],
+  );
+  refreshLeads(contactId);
+}
+
+/** Crosses a lead off the list (handled, not a fit, or spam), or puts it back. */
+export async function setCrossedOff(contactId: string, done: boolean) {
+  const { profile } = await requireAdmin();
+  const who = profile.full_name || profile.email;
+  await db().query(
+    done
+      ? "update contacts set crossed_off_at = now(), crossed_off_by = $2, updated_at = now() where id = $1"
+      : "update contacts set crossed_off_at = null, crossed_off_by = null, updated_at = now() where id = $1",
+    done ? [id(contactId), who] : [id(contactId)],
+  );
+  refreshLeads(contactId);
 }
 
 export async function deleteContact(contactId: string) {
@@ -211,4 +248,12 @@ export async function setRole(userId: string, role: "admin" | "pending") {
   if (userId === profile.id && role !== "admin") fail("You can't remove your own admin access.");
   await db().query("update profiles set role = $1 where id = $2", [role, userId]);
   revalidatePath("/admin/users");
+}
+
+// ---------- calendar ----------
+/** Replaces the calendar feed address, so the old one stops working. */
+export async function resetCalendarFeed() {
+  await requireAdmin();
+  await resetFeedKey();
+  revalidatePath("/admin/calendar");
 }

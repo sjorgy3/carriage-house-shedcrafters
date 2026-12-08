@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 import { isUuid, row, rows } from "@/lib/db";
 import { day, money, stamp } from "@/lib/format";
 import { label, type Contact, type Job } from "@/lib/constants";
-import { deleteContact, setOptIn, updateContact } from "../../../actions";
+import { deleteContact, setCrossedOff, setOptIn, setReachedOut, updateContact } from "../../../actions";
 import ContactFields from "../../../components/ContactFields";
 import ConfirmButton from "../../../components/ConfirmButton";
 
@@ -23,7 +23,7 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
 
   return (
     <div className="stack-lg">
-      <Link href="/admin/contacts" className="link">← Contacts</Link>
+      <Link href="/admin/leads" className="link">← Leads</Link>
       <div className="page-head">
         <div>
           <h1>{c.name}</h1>
@@ -36,6 +36,25 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
           <Link className="btn btn-copper" href={`/admin/jobs/new?contact=${c.id}`}>Create job</Link>
         </div>
       </div>
+
+      <section className={`card optin ${c.reached_out_at ? "yes" : ""}`}>
+        <div>
+          <b>{c.crossed_off_at ? "Crossed off the lead list" : c.reached_out_at ? "Reached out" : "Nobody has reached out yet"}</b>
+          <p className="muted small">
+            {c.reached_out_at && `Reached out ${stamp(c.reached_out_at)}${c.reached_out_by ? ` by ${c.reached_out_by}` : ""}. `}
+            {c.crossed_off_at && `Crossed off ${stamp(c.crossed_off_at)}${c.crossed_off_by ? ` by ${c.crossed_off_by}` : ""}.`}
+            {!c.reached_out_at && !c.crossed_off_at && "Call, text or email them, then mark it here."}
+          </p>
+        </div>
+        <div className="actions">
+          <form action={setReachedOut.bind(null, c.id, !c.reached_out_at)}>
+            <button className={c.reached_out_at ? "btn btn-line" : "btn btn-copper"}>{c.reached_out_at ? "Undo reached out" : "Mark reached out"}</button>
+          </form>
+          <form action={setCrossedOff.bind(null, c.id, !c.crossed_off_at)}>
+            <button className="btn btn-line">{c.crossed_off_at ? "Put back on list" : "Cross off"}</button>
+          </form>
+        </div>
+      </section>
 
       <section className={`card optin ${c.opted_in ? "yes" : ""}`}>
         <div>

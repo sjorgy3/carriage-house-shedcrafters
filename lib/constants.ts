@@ -12,6 +12,7 @@ export type Contact = {
   address: string | null; project: string | null; details: string | null; timeline: string | null; design: string | null;
   message: string | null; source: string; status: string; opted_in: boolean; opted_in_at: string | null;
   opted_out_at: string | null; notes: string | null;
+  reached_out_at: string | null; reached_out_by: string | null; crossed_off_at: string | null; crossed_off_by: string | null;
 };
 export type Job = {
   id: string; created_at: string; contact_id: string | null; title: string; project_type: string | null;

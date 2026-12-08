@@ -36,6 +36,12 @@ create table if not exists contacts (
 );
 create index if not exists contacts_created_idx on contacts (created_at desc);
 
+-- Lead follow-up: tick "reached out", or cross a lead off when it's dealt with.
+alter table contacts add column if not exists reached_out_at timestamptz;
+alter table contacts add column if not exists reached_out_by text;
+alter table contacts add column if not exists crossed_off_at timestamptz;
+alter table contacts add column if not exists crossed_off_by text;
+
 -- ---------- Jobs ----------
 create table if not exists jobs (
   id uuid primary key default gen_random_uuid(),
@@ -79,6 +85,12 @@ create table if not exists job_payments (
   amount numeric(12, 2) not null check (amount >= 0)
 );
 create index if not exists job_payments_job_idx on job_payments (job_id);
+
+-- ---------- Settings (app-wide values, such as the calendar feed key) ----------
+create table if not exists settings (
+  key text primary key,
+  value text not null
+);
 
 -- Make someone an admin by hand (alternative to the ADMIN_EMAILS setting):
 -- update profiles set role = 'admin' where email = 'someone@example.com';

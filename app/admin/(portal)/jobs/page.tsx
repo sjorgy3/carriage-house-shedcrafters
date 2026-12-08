@@ -42,7 +42,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ s
         {JOB_STATUSES.map((s) => <Link key={s} href={`/admin/jobs?status=${s}`} className={status === s ? "on" : ""}>{label(s)}</Link>)}
       </nav>
 
-      <section className="stats">
+      <section id="job-totals" className="stats">
         <div className="stat"><small>Quoted</small><b>{money(t.quoted)}</b></div>
         <div className="stat"><small>Collected</small><b>{money(t.paid)}</b></div>
         <div className="stat"><small>Expenses</small><b>{money(t.spent)}</b></div>

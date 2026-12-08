@@ -61,7 +61,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
         </div>
       </div>
 
-      <section className="card cal-wrap">
+      <section id="month" className="card cal-wrap">
         <h2>{monthName}</h2>
         <div className="cal">
           {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => <div key={d} className="cal-dow">{d}</div>)}
@@ -108,7 +108,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
       </section>
 
       {unscheduled.length > 0 && (
-        <section className="card">
+        <section id="unscheduled" className="card">
           <h2>Jobs without a date</h2>
           <ul className="list">
             {unscheduled.map((j) => (
@@ -118,7 +118,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
         </section>
       )}
 
-      <section className="card stack">
+      <section id="google-calendar" className="card stack">
         <div>
           <h2>See jobs in your Google Calendar</h2>
           <p className="muted">

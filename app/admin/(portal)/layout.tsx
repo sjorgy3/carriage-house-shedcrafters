@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
 import Nav from "./Nav";
 import StaffMark from "../components/StaffMark";
+import SearchBar from "../components/SearchBar";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,7 @@ export default async function PortalLayout({ children }: { children: React.React
       <header className="topbar">
         <Link href="/admin" className="brand"><span className="serif">Carriage House</span><small>Admin</small></Link>
         <Nav />
+        <SearchBar />
         <div className="who">
           <span className="muted small">{profile.full_name || profile.email}</span>
           {signOutForm}

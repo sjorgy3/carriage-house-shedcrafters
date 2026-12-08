@@ -74,7 +74,7 @@ label.check input { width: 18px; height: 18px; accent-color: var(--copper); }
 .tabs a { white-space: nowrap; padding: 8px 12px; border-radius: 6px; font-weight: 500; color: var(--ink-2); font-size: .95rem; }
 .tabs a:hover { color: var(--ink); background: var(--stone); }
 .tabs a.on { color: var(--ink); background: var(--copper-tint); font-weight: 600; }
-.who { display: flex; align-items: center; gap: 14px; }
+.who { display: flex; align-items: center; gap: 14px; white-space: nowrap; }
 .page { max-width: 1180px; margin: 0 auto; padding: 28px 24px 80px; }
 .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -348,4 +348,44 @@ h3.small { font-size: .85rem; margin: 6px 0 0; color: var(--ink-2); }
   .connections { grid-template-columns: 1fr; }
   .connect-form input, .connect-form select { font-size: 16px; min-height: 44px; }
   .table.mk.campaigns .tr, .table.mk.ga .tr { grid-template-columns: 1fr 1fr; }
+}
+
+/* Search (top bar) */
+.search { position: relative; flex: 0 1 240px; min-width: 0; transition: flex-basis .15s ease; }
+.search.open, .search:focus-within { flex-basis: 340px; }
+.search input { width: 100%; padding: 9px 34px 9px 36px; border-radius: 99px; background: var(--stone); border: 1px solid transparent; font-size: .93rem; }
+.search input:focus { background: #fff; border-color: var(--copper); outline: none; box-shadow: 0 0 0 3px var(--copper-tint); }
+.search input::-webkit-search-cancel-button { display: none; }
+.search-icon { position: absolute; left: 13px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); fill: none; stroke: var(--ink-2); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.search-kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.search:focus-within .search-kbd { display: none; }
+.search kbd { font: 600 .72rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink-2); background: #fff; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 2px 6px; }
+.search-results { position: absolute; right: 0; top: calc(100% + 8px); width: min(460px, calc(100vw - 32px)); max-height: min(70vh, 560px); overflow-y: auto; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow), 0 12px 32px rgba(0,0,0,.12); padding: 6px; z-index: 30; }
+.search-group { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); padding: 10px 10px 4px; }
+.search-results a { display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; padding: 8px 10px; border-radius: 8px; color: var(--ink); }
+.search-results a.on { background: var(--copper-tint); }
+.search-title { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-title mark { background: none; color: var(--copper-dark); font-weight: 700; }
+.search-where { grid-column: 1; font-size: .8rem; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-kind { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: .7rem; font-weight: 600; color: var(--ink-2); background: var(--stone); border-radius: 99px; padding: 2px 8px; }
+.search-none { display: block; width: 100%; text-align: left; padding: 12px 10px; background: none; border: 0; color: var(--ink-2); font: inherit; font-size: .92rem; cursor: pointer; }
+.search-help { display: flex; gap: 14px; padding: 8px 10px 4px; border-top: 1px solid var(--line); margin-top: 6px; font-size: .75rem; color: var(--ink-2); }
+.search-help kbd { margin-right: 3px; padding: 1px 5px; }
+[id] { scroll-margin-top: 84px; }
+.search-hit { animation: search-hit 2.4s ease-out; }
+@keyframes search-hit { 0%, 35% { box-shadow: 0 0 0 3px var(--copper), 0 0 0 9px var(--copper-tint); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (max-width: 1320px) {
+  .who .muted { display: none; }
+}
+@media (max-width: 1100px) {
+  .topbar { gap: 16px; }
+  .who .muted { display: none; }
+  .search { flex-basis: 180px; }
+}
+@media (max-width: 720px) {
+  .search, .search.open, .search:focus-within { order: 2; flex: 1 1 100%; }
+  .search input { font-size: 16px; } /* stops iPhone zooming in */
+  .search-kbd, .search-help { display: none; }
+  .search-results { left: 0; right: 0; width: auto; max-height: 65vh; }
+  [id] { scroll-margin-top: 150px; }
 }

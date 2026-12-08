@@ -20,7 +20,7 @@ test.afterAll(async () => {
 
 test("connect Google: picks the accounts, pulls campaigns and Analytics", async ({ page }) => {
   await page.goto("/admin/marketing#connections");
-  await page.getByRole("link", { name: "Connect Google" }).click();
+  await page.locator("#connections").getByRole("link", { name: "Connect Google" }).click();
   await expect(page).toHaveURL(/connected=google/);
   await expect(page.getByText("Connected to Google")).toBeVisible();
   // Only one ad account and one property: picked automatically, client account found under the manager
@@ -97,6 +97,6 @@ test("disconnect removes the saved access", async ({ page }) => {
   await page.locator(".conn", { hasText: "Meta" }).getByRole("button", { name: "Disconnect" }).click();
   await expect(page.getByRole("button", { name: "Connect Meta" })).toBeVisible();
   await page.locator(".conn", { hasText: "Google Ads" }).getByRole("button", { name: "Disconnect" }).click();
-  await expect(page.getByRole("link", { name: "Connect Google" })).toBeVisible();
+  await expect(page.locator("#connections").getByRole("link", { name: "Connect Google" })).toBeVisible();
   expect(await q("select key from settings where key like 'google_%' or key like 'meta_%'")).toEqual([]);
 });

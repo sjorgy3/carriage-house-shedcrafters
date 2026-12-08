@@ -17,7 +17,7 @@ export default async function Users() {
       <h1>Users</h1>
       <p className="muted">Anyone can create an account at <b>/admin/login</b>. They can&apos;t see anything until an admin approves them here.</p>
 
-      <section className="card">
+      <section id="waiting" className="card">
         <h2>Waiting for approval ({pending.length})</h2>
         <ul className="list">
           {pending.map((u) => (
@@ -30,7 +30,7 @@ export default async function Users() {
         </ul>
       </section>
 
-      <section className="card">
+      <section id="admins" className="card">
         <h2>Admins ({admins.length})</h2>
         <ul className="list">
           {admins.map((u) => (

@@ -81,10 +81,10 @@ export default async function Dashboard() {
         <Link href="/admin/leads" className={`stat ${late ? "alert" : ""}`}><small>Need to reach out</small><b>{todo}</b></Link>
         <Link href="/admin/leads?view=all" className="stat"><small>New leads this week</small><b>{stats?.this_week ?? 0}</b></Link>
         <Link href="/admin/leads?view=reached" className="stat"><small>Reached out (30 days)</small><b>{stats?.reached_30 ?? 0}</b></Link>
-        <div className="stat"><small>Typical time to reach out</small><b>{median == null ? "—" : median < 1 ? `${Math.max(1, Math.round(median * 60))} min` : median < 48 ? `${Math.round(median)} hr` : `${Math.round(median / 24)} days`}</b></div>
+        <div id="reach-out-time" className="stat"><small>Typical time to reach out</small><b>{median == null ? "—" : median < 1 ? `${Math.max(1, Math.round(median * 60))} min` : median < 48 ? `${Math.round(median)} hr` : `${Math.round(median / 24)} days`}</b></div>
       </section>
 
-      <section className="card">
+      <section id="reach-out" className="card">
         <div className="card-head">
           <h2>Reach out to these</h2>
           <Link href="/admin/leads" className="link">All leads</Link>
@@ -101,7 +101,7 @@ export default async function Dashboard() {
       </section>
 
       <div className="two-col">
-        <section className="card">
+        <section id="upcoming" className="card">
           <div className="card-head"><h2>Upcoming jobs</h2><Link href="/admin/calendar" className="link">Calendar</Link></div>
           {upcoming.length ? (
             <ul className="list">
@@ -118,7 +118,7 @@ export default async function Dashboard() {
           ) : <p className="muted">No upcoming jobs. <Link href="/admin/jobs/new" className="link">Schedule one</Link></p>}
         </section>
 
-        <section className="card">
+        <section id="follow-up" className="card">
           <div className="card-head"><h2>Follow up</h2><Link href="/admin/leads?view=reached" className="link">Reached out</Link></div>
           {followUps.length ? (
             <ul className="list">
@@ -136,7 +136,7 @@ export default async function Dashboard() {
         </section>
       </div>
 
-      <section className="card stack">
+      <section id="dash-marketing" className="card stack">
         <div className="card-head"><h2>Marketing <span className="muted small">last 30 days</span></h2><Link href="/admin/marketing" className="link">Marketing</Link></div>
         <div className="stats">
           <Link href="/admin/marketing" className="stat"><small>Website visitors</small><b>{mk.visitors}</b></Link>
@@ -149,11 +149,11 @@ export default async function Dashboard() {
       </section>
 
       <section className="stats">
-        <div className="stat"><small>Collected this month</small><b>{money(cash?.month_collected)}</b></div>
-        <div className="stat"><small>Collected {year}</small><b>{money(collected)}</b></div>
-        <div className="stat"><small>Expenses {year}</small><b>{money(spent)}</b></div>
-        <div className="stat"><small>Profit {year}</small><b className={collected - spent < 0 ? "neg" : ""}>{money(collected - spent)}</b></div>
-        <Link href="/admin/jobs" className="stat"><small>Still owed to you</small><b>{money(cash?.outstanding)}</b></Link>
+        <div id="collected-month" className="stat"><small>Collected this month</small><b>{money(cash?.month_collected)}</b></div>
+        <div id="collected-year" className="stat"><small>Collected {year}</small><b>{money(collected)}</b></div>
+        <div id="expenses-year" className="stat"><small>Expenses {year}</small><b>{money(spent)}</b></div>
+        <div id="profit-year" className="stat"><small>Profit {year}</small><b className={collected - spent < 0 ? "neg" : ""}>{money(collected - spent)}</b></div>
+        <Link id="owed" href="/admin/jobs" className="stat"><small>Still owed to you</small><b>{money(cash?.outstanding)}</b></Link>
       </section>
     </div>
   );

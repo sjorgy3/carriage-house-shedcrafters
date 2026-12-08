@@ -201,13 +201,13 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
       {sp.error && <p className="error">{ERRORS[sp.error] ?? sp.error}</p>}
 
       <section className="stats">
-        <div className="stat"><small>People who visited</small><b>{s.visitors}</b><span className="muted small">{s.visits} visits · {pct(s.mobile_visitors, s.visitors)} on phones</span></div>
-        <div className="stat"><small>Quote requests</small><b>{s.web_leads}</b><span className="muted small">{s.leads} leads in all</span></div>
-        <div className="stat"><small>Tapped call or text</small><b>{s.calls + s.texts}</b><span className="muted small">{s.calls} call · {s.texts} text</span></div>
-        <div className="stat"><small>Visits that reached out</small><b>{pct(s.reached, s.visits)}</b><span className="muted small">quote, call or text</span></div>
-        <div className="stat"><small>Left right away</small><b>{pct(s.bounced, s.visits)}</b><span className="muted small">one page, no taps</span></div>
-        <div className="stat"><small>Typical visit</small><b>{duration(s.median_secs)}</b><span className="muted small">{s.pages_per_visit ? `${s.pages_per_visit.toFixed(1)} pages` : "—"}</span></div>
-        <div className="stat"><small>Ad spend</small><b>{money(s.spend)}</b><span className="muted small">{!s.spend ? "Add it below" : s.web_leads ? `${money(s.spend / s.web_leads)} per quote request` : "No quote requests yet"}</span></div>
+        <div id="visitors" className="stat"><small>People who visited</small><b>{s.visitors}</b><span className="muted small">{s.visits} visits · {pct(s.mobile_visitors, s.visitors)} on phones</span></div>
+        <div id="quote-requests" className="stat"><small>Quote requests</small><b>{s.web_leads}</b><span className="muted small">{s.leads} leads in all</span></div>
+        <div id="call-taps" className="stat"><small>Tapped call or text</small><b>{s.calls + s.texts}</b><span className="muted small">{s.calls} call · {s.texts} text</span></div>
+        <div id="reached-out" className="stat"><small>Visits that reached out</small><b>{pct(s.reached, s.visits)}</b><span className="muted small">quote, call or text</span></div>
+        <div id="bounce" className="stat"><small>Left right away</small><b>{pct(s.bounced, s.visits)}</b><span className="muted small">one page, no taps</span></div>
+        <div id="visit-length" className="stat"><small>Typical visit</small><b>{duration(s.median_secs)}</b><span className="muted small">{s.pages_per_visit ? `${s.pages_per_visit.toFixed(1)} pages` : "—"}</span></div>
+        <div id="spend" className="stat"><small>Ad spend</small><b>{money(s.spend)}</b><span className="muted small">{!s.spend ? "Add it below" : s.web_leads ? `${money(s.spend / s.web_leads)} per quote request` : "No quote requests yet"}</span></div>
       </section>
 
       {s.visits === 0 && (
@@ -215,13 +215,13 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
       )}
 
       {tips.length > 0 && (
-        <section className="card stack">
+        <section id="stands-out" className="card stack">
           <h2>What stands out</h2>
           <ul className="tips">{tips.map((t) => <li key={t}>{t}</li>)}</ul>
         </section>
       )}
 
-      <section className="card stack">
+      <section id="trend" className="card stack">
         <div className="card-head"><h2>Visitors and leads by {unit}</h2><span className="legend small"><i className="k-v" /> Visitors <i className="k-l" /> Leads</span></div>
         <div className="trend" role="img" aria-label={`Visitors and leads per ${unit}`}>
           {trend.map((t) => (
@@ -234,7 +234,7 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
         <div className="trend-axis muted small"><span>{trend[0]?.b.slice(5)}</span><span>{trend.at(-1)?.b.slice(5)}</span></div>
       </section>
 
-      <section className="card stack">
+      <section id="sources" className="card stack">
         <h2>Where leads come from</h2>
         <div className="table mk">
           <div className="tr th"><span>Channel</span><span>Visitors</span><span>Call / text taps</span><span>Leads</span><span>Jobs won</span><span>Job value</span><span>Ad spend</span><span>Cost per lead</span></div>
@@ -254,11 +254,11 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
         </div>
       </section>
 
-      {campaigns.length > 0 && (
-        <section className="card stack" id="campaigns">
+      <section className="card stack" id="campaigns">
           <h2>Ad campaigns</h2>
           <p className="muted small">From Google Ads and Meta. Click rate is clicks ÷ times the ad was shown. Leads are quote requests we could tie to the campaign.</p>
-          <div className="table mk campaigns">
+          {campaigns.length ? (
+<div className="table mk campaigns">
             <div className="tr th"><span>Campaign</span><span>Shown</span><span>Clicks</span><span>Click rate</span><span>Spent</span><span>Cost per click</span><span>Platform conversions</span><span>Our leads</span></div>
             {campaigns.map((c) => (
               <div key={`${c.channel}-${c.campaign_id}`} className="tr">
@@ -273,14 +273,14 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
               </div>
             ))}
           </div>
+          ) : <p className="muted">No ad campaigns yet. <a href="#connections" className="link">Connect Google Ads or Meta</a> to see each campaign&apos;s clicks, click rate and cost.</p>}
         </section>
-      )}
 
-      {gaGroups.length > 0 && (
-        <section className="card stack" id="google-analytics">
+      <section className="card stack" id="google-analytics">
           <h2>Google Analytics</h2>
           <p className="muted small">Google&apos;s own count of visits, by its channel groups. It counts a little differently from ours, so the totals won&apos;t match exactly.</p>
-          <div className="table mk ga">
+          {gaGroups.length ? (
+<div className="table mk ga">
             <div className="tr th"><span>Channel</span><span>Visits</span><span>People</span><span>Engaged</span><span>Key events</span></div>
             {gaGroups.map((g) => (
               <div key={g.channel_group} className="tr">
@@ -292,11 +292,11 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
               </div>
             ))}
           </div>
+          ) : <p className="muted">Nothing from Google Analytics yet. <a href="#connections" className="link">Connect Google</a> to see its numbers here.</p>}
         </section>
-      )}
 
       <div className="two-col">
-        <section className="card stack">
+        <section id="taps" className="card stack">
           <h2>What people tap</h2>
           {targets.length ? (
             <div className="cat-bars">
@@ -311,7 +311,7 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
           ) : <p className="muted">No taps yet.</p>}
         </section>
 
-        <section className="card stack">
+        <section id="leaving" className="card stack">
           <h2>Why people leave</h2>
           <div className="cat-bars">
             {["Left at the top", "Got a quarter down", "Got halfway", "Reached the bottom"].map((name, i) => (
@@ -337,7 +337,7 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
         </section>
       </div>
 
-      <section className="card stack">
+      <section id="pages" className="card stack">
         <h2>Pages</h2>
         <div className="table mk pages">
           <div className="tr th"><span>Page</span><span>Views</span><span>People</span><span>Time on page</span><span>Scrolled</span><span>Left from here</span></div>
@@ -355,7 +355,7 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
         </div>
       </section>
 
-      <section className="card stack">
+      <section id="top-taps" className="card stack">
         <h2>Top taps</h2>
         <div className="table mk clicks">
           <div className="tr th"><span>Button or link</span><span>Type</span><span>Taps</span><span>People</span><span>Page</span></div>
@@ -372,7 +372,7 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
         </div>
       </section>
 
-      <section className="card stack">
+      <section id="ad-sources" className="card stack">
         <h2>Ads, campaigns and sources</h2>
         <div className="table mk sources">
           <div className="tr th"><span>Channel</span><span>Source</span><span>Campaign</span><span>Landed on</span><span>Visitors</span><span>Quotes</span><span>Call / text taps</span></div>
@@ -397,7 +397,7 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
       </section>
 
       <div className="two-col">
-        <section className="card stack">
+        <section id="latest-leads" className="card stack">
           <div className="card-head"><h2>Latest leads</h2><Link href="/admin/leads?view=all" className="link">All leads</Link></div>
           {recent.length ? (
             <ul className="list">
@@ -414,7 +414,7 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
           ) : <p className="muted">No leads in this period.</p>}
         </section>
 
-        <section className="card stack">
+        <section id="ad-spend" className="card stack">
           <h2>Ad spend</h2>
           <p className="muted small">Connected ad accounts fill this in by themselves. For anything not connected, enter what it spent per month (from the bill).</p>
           <form action={saveAdSpend} className="spend-form">

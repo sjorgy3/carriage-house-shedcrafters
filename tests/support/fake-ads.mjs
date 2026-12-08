@@ -6,7 +6,7 @@ const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
 const state = { fail: new Set() }; // POST /control/fail?what=ads|ga|meta, /control/reset
 
 export const FAKE = {
-  googleClient: "test-google-client", googleSecret: "test-google-secret", devToken: "test-dev-token",
+  googleClient: "test-google-client", googleSecret: "test-google-secret",
   refresh: "refresh-token-123", access: "access-token-123", customer: "1234567890", manager: "9990001111",
   property: "424242", metaAccount: "555000", metaToken: "EAAB-test-token-that-is-long-enough",
 };
@@ -43,8 +43,9 @@ export function startFakeAds(port) {
 
     // Google Ads
     if (p.startsWith("/ads/")) {
-      if (!bearer || req.headers["developer-token"] !== FAKE.devToken) return json(res, 401, { error: { message: "Request is missing required authentication credential." } });
-      if (state.fail.has("ads")) return json(res, 403, { error: { message: "fake", details: [{ errors: [{ message: "The developer token is not approved." }] }] } });
+      // Developer tokens were retired (Sep 2026): access comes from the OAuth client's Cloud project
+      if (!bearer) return json(res, 401, { error: { message: "Request is missing required authentication credential." } });
+      if (state.fail.has("ads")) return json(res, 403, { error: { message: "fake", details: [{ errors: [{ message: "The Google Cloud project has no access level for the Google Ads API." }] }] } });
       if (p === "/ads/customers:listAccessibleCustomers") return json(res, 200, { resourceNames: [`customers/${FAKE.manager}`] });
       const m = p.match(/^\/ads\/customers\/(\d+)\/googleAds:searchStream$/);
       if (m && req.method === "POST") {
@@ -56,10 +57,10 @@ export function startFakeAds(port) {
           ] }]);
         }
         if (m[1] !== FAKE.customer || req.headers["login-customer-id"] !== FAKE.manager) return json(res, 403, { error: { message: "USER_PERMISSION_DENIED" } });
-        if (!/FROM campaign/.test(query)) return json(res, 400, { error: { message: "bad query" } });
+        if (!/FROM campaign/.test(query) || !/metrics\.phone_calls/.test(query)) return json(res, 400, { error: { message: "bad query" } });
         return json(res, 200, [{ results: [
-          { campaign: { id: "111", name: "Storage sheds - Utah" }, metrics: { impressions: "1000", clicks: "50", costMicros: "75500000", conversions: 3 }, segments: { date: day(1) } },
-          { campaign: { id: "111", name: "Storage sheds - Utah" }, metrics: { impressions: "800", clicks: "30", costMicros: "44500000", conversions: 1 }, segments: { date: day(2) } },
+          { campaign: { id: "111", name: "Storage sheds - Utah" }, metrics: { impressions: "1000", clicks: "50", costMicros: "75500000", conversions: 3, phoneCalls: "2" }, segments: { date: day(1) } },
+          { campaign: { id: "111", name: "Storage sheds - Utah" }, metrics: { impressions: "800", clicks: "30", costMicros: "44500000", conversions: 1, phoneCalls: "1" }, segments: { date: day(2) } },
           { campaign: { id: "222", name: "Backyard offices" }, metrics: { impressions: "0", clicks: "0", costMicros: "0", conversions: 0 }, segments: { date: day(1) } },
         ] }]);
       }
@@ -74,6 +75,22 @@ export function startFakeAds(port) {
       if (!bearer) return json(res, 401, { error: { message: "unauthenticated" } });
       if (state.fail.has("ga")) return json(res, 500, { error: { message: "backend error" } });
       const d = day(1).replace(/-/g, "");
+      const ask = JSON.parse(body || "{}");
+      const dims = (ask.dimensions ?? []).map((x) => x.name).join(",");
+      const mets = (ask.metrics ?? []).map((x) => x.name).join(",");
+      // Google Ads campaigns, as Analytics reports them (the property is linked to the Ads account)
+      if (dims === "date,sessionGoogleAdsCampaignId,sessionGoogleAdsCampaignName") {
+        const camp = (id, name) => [{ value: d }, { value: id }, { value: name }];
+        if (mets === "advertiserAdImpressions,advertiserAdClicks,advertiserAdCost") return json(res, 200, { rows: [
+          { dimensionValues: camp("111", "Storage sheds - Utah"), metricValues: [{ value: "900" }, { value: "45" }, { value: "70.25" }] },
+          { dimensionValues: camp("(not set)", "(not set)"), metricValues: [{ value: "0" }, { value: "0" }, { value: "0" }] },
+        ] });
+        if (mets === "keyEvents") return json(res, 200, { rows: [
+          { dimensionValues: camp("111", "Storage sheds - Utah"), metricValues: [{ value: "2" }] },
+          { dimensionValues: camp("(not set)", "(not set)"), metricValues: [{ value: "5" }] },
+        ] });
+        return json(res, 400, { error: { message: `fake: metrics ${mets} not offered` } });
+      }
       return json(res, 200, { rows: [
         { dimensionValues: [{ value: d }, { value: "Paid Search" }], metricValues: [{ value: "40" }, { value: "35" }, { value: "22" }, { value: "4" }] },
         { dimensionValues: [{ value: d }, { value: "Organic Search" }], metricValues: [{ value: "25" }, { value: "20" }, { value: "15" }, { value: "1" }] },

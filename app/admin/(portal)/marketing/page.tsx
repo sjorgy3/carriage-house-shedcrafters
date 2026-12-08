@@ -21,7 +21,7 @@ type LeadDay = { bucket: string; leads: number };
 type LeadRow = { id: string; name: string; created_at: string; ch: string; utm_campaign: string | null; landing_page: string | null; project: string | null };
 type ScrollRow = { band: number; n: number };
 type LastTap = { label: string; n: number };
-type CampaignRow = { channel: string; campaign_id: string; campaign: string | null; impressions: number; clicks: number; cost: number; conversions: number; leads: number };
+type CampaignRow = { channel: string; campaign_id: string; campaign: string | null; impressions: number; clicks: number; cost: number; conversions: number; calls: number; leads: number };
 type GaGroup = { channel_group: string; sessions: number; users: number; engaged: number; key_events: number };
 const SOURCE_NAMES: Record<string, string> = { google_ads: "Google Ads", ga4: "Google Analytics", meta_ads: "Meta ads" };
 const ERRORS: Record<string, string> = {
@@ -48,14 +48,14 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
   const unit = weekly ? "week" : "day";
 
   const conn = await connections();
-  const needsChoice = conn.googleConnected && (!conn.adsCustomer || !conn.gaProperty);
+  const needsChoice = conn.googleConnected && (!conn.gaProperty || (conn.googleAdsReady && !conn.adsCustomer));
   const [adsAccounts, gaProps] = needsChoice
     ? await Promise.all([listGoogleAdsAccounts().catch(() => [] as AdsAccount[]), listGa4Properties().catch(() => [])])
     : [[] as AdsAccount[], [] as { id: string; name: string }[]];
   const [campaigns, gaGroups] = await Promise.all([
     rows<CampaignRow>(
       `with a as (select channel, campaign_id, max(campaign) as campaign, sum(impressions) as impressions, sum(clicks) as clicks,
-                         sum(cost) as cost, sum(conversions) as conversions
+                         sum(cost) as cost, sum(conversions) as conversions, sum(calls) as calls
                     from ad_daily where day >= $1::date group by channel, campaign_id)
        select a.*, (select count(*) from contacts c where c.created_at >= $1 and c.channel = a.channel
                      and (c.utm_campaign = a.campaign_id or c.utm_campaign = a.campaign)) as leads
@@ -256,15 +256,16 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
 
       <section className="card stack" id="campaigns">
           <h2>Ad campaigns</h2>
-          <p className="muted small">From Google Ads and Meta. Click rate is clicks ÷ times the ad was shown. Leads are quote requests we could tie to the campaign.</p>
+          <p className="muted small">From Google Ads and Meta. Click rate is clicks ÷ times the ad was shown. Calls from ad are calls made by tapping the phone number on the ad itself (they never visit the website). Leads are quote requests we could tie to the campaign.</p>
           {campaigns.length ? (
 <div className="table mk campaigns">
-            <div className="tr th"><span>Campaign</span><span>Shown</span><span>Clicks</span><span>Click rate</span><span>Spent</span><span>Cost per click</span><span>Platform conversions</span><span>Our leads</span></div>
+            <div className="tr th"><span>Campaign</span><span>Shown</span><span>Clicks</span><span>Calls from ad</span><span>Click rate</span><span>Spent</span><span>Cost per click</span><span>Platform conversions</span><span>Our leads</span></div>
             {campaigns.map((c) => (
               <div key={`${c.channel}-${c.campaign_id}`} className="tr">
                 <span data-l="Campaign"><b>{c.campaign || c.campaign_id}</b><span className="muted small">{channelName(c.channel)}</span></span>
                 <span data-l="Shown">{c.impressions.toLocaleString()}</span>
                 <span data-l="Clicks">{c.clicks.toLocaleString()}</span>
+                <span data-l="Calls from ad">{c.calls ? c.calls.toLocaleString() : "—"}</span>
                 <span data-l="Click rate">{c.impressions ? `${((c.clicks / c.impressions) * 100).toFixed(1)}%` : "—"}</span>
                 <span data-l="Spent">{money(c.cost)}</span>
                 <span data-l="Cost per click">{c.clicks ? money(c.cost / c.clicks) : "—"}</span>
@@ -448,7 +449,7 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
             ) : conn.googleConnected ? (
               <>
                 <p className="small">Connected{conn.googleBy ? ` by ${conn.googleBy}` : ""}. Ads account {conn.adsCustomer ? <b>{conn.adsCustomer.replace(/(\d{3})(\d{3})(\d{4})/, "$1-$2-$3")}</b> : "not picked"} · Analytics property {conn.gaProperty ? <b>{conn.gaProperty}</b> : "not picked"}</p>
-                {!conn.googleAdsReady && <p className="muted small">Google Ads needs a developer token on the server before its numbers can come in. Analytics works without it.</p>}
+                {!conn.adsCustomer && <p className="muted small">Google Ads spend, clicks and quote forms come in through Google Analytics (it&apos;s linked to the Ads account). Calls made straight from an ad (not through the website) show up once the Google Cloud project has Google Ads API access and the Ads account is picked here.</p>}
                 {needsChoice && (adsAccounts.length > 0 || gaProps.length > 0) && (
                   <form action={chooseGoogleAccounts} className="stack connect-form">
                     {adsAccounts.length > 0 && !conn.adsCustomer && (
@@ -489,7 +490,7 @@ export default async function Marketing({ searchParams }: { searchParams: Promis
             {conn.lastRuns.map((r) => (
               <li key={r.source}>
                 <span>{SOURCE_NAMES[r.source] ?? r.source} · last sync {ago(r.started_at)}</span>
-                {r.ok ? <b className="ok-text">{r.rows} rows</b> : r.ok === false ? <b className="neg small">{r.message}</b> : <b className="muted">running…</b>}
+                {r.ok ? <b className="ok-text" title={r.message ?? undefined}>{r.rows} rows{r.message?.startsWith("Read through Google Analytics") ? " (via Analytics)" : ""}</b> : r.ok === false ? <b className="neg small">{r.message}</b> : <b className="muted">running…</b>}
               </li>
             ))}
           </ul>

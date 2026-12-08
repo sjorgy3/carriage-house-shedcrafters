@@ -188,9 +188,11 @@ create table if not exists ad_daily (
   clicks int not null default 0,
   cost numeric(12,2) not null default 0,
   conversions numeric(10,2) not null default 0,  -- what the ad platform counts as a conversion
+  calls int not null default 0,                  -- phone calls straight from the ad (Google Ads call assets)
   synced_at timestamptz not null default now(),
   primary key (day, channel, campaign_id)
 );
+alter table ad_daily add column if not exists calls int not null default 0;
 
 -- Google Analytics' own daily numbers, by its channel groups (Paid Search, Organic Search...).
 create table if not exists ga_daily (

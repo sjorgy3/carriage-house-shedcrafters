@@ -1,0 +1,39 @@
+{
+  "name": "carriage-house-shedcrafters",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "tsc --noEmit",
+    "db:migrate": "node scripts/migrate.mjs",
+    "sst": "sh scripts/sst.sh",
+    "test": "node scripts/test.mjs",
+    "test:smoke": "playwright test -c playwright.smoke.config.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "@aws-sdk/client-s3": "^3.1186.0",
+    "aws-jwt-verify": "^5.2.1",
+    "google-auth-library": "^11.3.4",
+    "next": "^16.5.1",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "sst": "^4.17.2",
+    "typescript": "^5.9.3"
+  }
+}

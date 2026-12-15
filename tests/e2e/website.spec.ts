@@ -37,6 +37,25 @@ test("the 3D designer loads and changes the design", async ({ page, context }) =
   expect(errors).toEqual([]);
 });
 
+test("the 3D designer shows the framing for every style", async ({ page, context }) => {
+  await isolate(context);
+  const errors = watchErrors(page);
+  await page.goto("/#design");
+  await expect(page.locator("#view canvas")).toBeVisible({ timeout: 15_000 });
+  const framing = page.getByRole("button", { name: "Framing" });
+  await framing.click();
+  await expect(framing).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate("three.framing")).toBe(true);
+  // every roof style and extra builds its framing without errors
+  for (const design of ["style=slant,width=16,length=24,doorSide=end,windows=4", "width=12,length=16,dormer,porch,ramp,transom,windows=4", "width=6,length=8,doors=single", "width=14,length=20,doors=french,shutters,boxes"]) {
+    await page.evaluate((d) => (window as any).apply(d, ""), design);
+  }
+  expect(await page.evaluate("three.framing")).toBe(true);
+  await framing.click();
+  await expect(framing).toHaveAttribute("aria-pressed", "false");
+  expect(errors).toEqual([]);
+});
+
 test("the gallery opens photos", async ({ page, context }) => {
   await isolate(context);
   await page.goto("/#work");

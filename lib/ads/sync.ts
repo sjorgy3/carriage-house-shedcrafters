@@ -1,7 +1,7 @@
 import "server-only";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { db, row, rows } from "../db";
-import { googleCustomerId, metaAccountId, parseGa4, parseGoogleAds, parseMetaInsights, type AdRow, type GaRow } from "./parse";
+import { googleCustomerId, metaAccountId, parseGa4, parseGa4GoogleAds, parseGoogleAds, parseMetaInsights, type AdRow, type GaRow } from "./parse";
 
 // Pulls spend and results from Google Ads, Meta and Google Analytics into ad_daily / ga_daily.
 // Runs every night (sst.config.ts → /api/cron/ad-sync) and from "Sync now" on the Marketing page.
@@ -21,11 +21,16 @@ export const GOOGLE_SCOPES = ["https://www.googleapis.com/auth/adwords", "https:
 const usable = (v: string) => Boolean(v) && v !== "not-set";
 const clientId = () => env("GOOGLE_OAUTH_CLIENT_ID");
 const clientSecret = () => env("GOOGLE_OAUTH_CLIENT_SECRET");
+// Google retired developer tokens on Sep 9, 2026: Google Ads API access now belongs to the Google Cloud
+// project that owns the OAuth client (request Explorer access on the project's Google Ads API page).
+// The header is optional and ignored, so it's only sent if one is still configured.
 const devToken = () => env("GOOGLE_ADS_DEVELOPER_TOKEN");
 
 /** Google sign-in is set up on the server (OAuth client made in Google Cloud). */
 export const googleReady = () => usable(clientId()) && usable(clientSecret());
-export const googleAdsReady = () => googleReady() && usable(devToken());
+/** Same as googleReady now that the Ads API needs no developer token; whether the Cloud project has
+ *  Ads API access only shows when a call is made (the sync then falls back to Google Analytics). */
+export const googleAdsReady = () => googleReady();
 
 // ---------- settings, with tokens encrypted ----------
 const key = () => createHash("sha256").update(`ad-tokens:${env("CRON_SECRET", "local-dev-only")}`).digest();
@@ -112,7 +117,8 @@ async function googleAccessToken() {
 }
 
 const adsHeaders = (token: string, loginId?: string | null) => ({
-  authorization: `Bearer ${token}`, "developer-token": devToken(), "content-type": "application/json",
+  authorization: `Bearer ${token}`, "content-type": "application/json",
+  ...(usable(devToken()) ? { "developer-token": devToken() } : {}),
   ...(loginId ? { "login-customer-id": loginId } : {}),
 });
 
@@ -191,12 +197,12 @@ async function saveAds(channel: AdRow["channel"], from: string, to: string, list
     await c.query("delete from ad_daily where channel = $1 and day between $2 and $3", [channel, from, to]);
     for (let i = 0; i < list.length; i += 500) {
       const chunk = list.slice(i, i + 500);
-      const values = chunk.map((_, j) => `($${j * 8 + 1}, $${j * 8 + 2}, $${j * 8 + 3}, $${j * 8 + 4}, $${j * 8 + 5}, $${j * 8 + 6}, $${j * 8 + 7}, $${j * 8 + 8})`).join(", ");
+      const values = chunk.map((_, j) => `(${Array.from({ length: 9 }, (_, k) => `$${j * 9 + k + 1}`).join(", ")})`).join(", ");
       await c.query(
-        `insert into ad_daily (day, channel, campaign_id, campaign, impressions, clicks, cost, conversions) values ${values}
+        `insert into ad_daily (day, channel, campaign_id, campaign, impressions, clicks, cost, conversions, calls) values ${values}
          on conflict (day, channel, campaign_id) do update set campaign = excluded.campaign, impressions = excluded.impressions,
-           clicks = excluded.clicks, cost = excluded.cost, conversions = excluded.conversions, synced_at = now()`,
-        chunk.flatMap((r) => [r.day, r.channel, r.campaign_id, r.campaign, r.impressions, r.clicks, r.cost, r.conversions]));
+           clicks = excluded.clicks, cost = excluded.cost, conversions = excluded.conversions, calls = excluded.calls, synced_at = now()`,
+        chunk.flatMap((r) => [r.day, r.channel, r.campaign_id, r.campaign, r.impressions, r.clicks, r.cost, r.conversions, r.calls]));
     }
     await c.query("commit");
   } catch (e) {
@@ -232,14 +238,49 @@ async function syncGoogleAds(from: string, to: string) {
   const cid = await getSetting("google_ads_customer_id");
   if (!cid) throw new ApiError("Pick which Google Ads account to use.");
   const token = await googleAccessToken();
-  const query = `SELECT segments.date, campaign.id, campaign.name, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions
+  const query = `SELECT segments.date, campaign.id, campaign.name, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions, metrics.phone_calls
     FROM campaign WHERE segments.date BETWEEN '${from}' AND '${to}'`;
   const res = await call<unknown[]>(`${API.googleAds()}/customers/${cid}/googleAds:searchStream`, {
     what: "Google Ads", method: "POST", headers: adsHeaders(token, await getSetting("google_ads_login_customer_id")), body: JSON.stringify({ query }),
   });
-  const list = parseGoogleAds(res).filter((r) => r.impressions || r.clicks || r.cost || r.conversions);
+  const list = parseGoogleAds(res).filter((r) => r.impressions || r.clicks || r.cost || r.conversions || r.calls);
   await saveAds("google_ads", from, to, list);
   return list.length;
+}
+
+/** Google Ads spend, clicks and key events per campaign, read from Google Analytics (the property is
+ *  linked to the Ads account). Used until the Google Ads API works for this Cloud project (Explorer
+ *  access requested and granted), or when it fails. Calls made straight from an ad (not through the
+ *  website) aren't in Analytics, so they only come in through the Ads API. */
+async function syncGoogleAdsViaGa4(from: string, to: string) {
+  const pid = await getSetting("ga4_property_id");
+  if (!pid) throw new ApiError("Pick which Google Analytics property to use.");
+  const token = await googleAccessToken();
+  const report = (metrics: string[]) => call<unknown>(`${API.gaData()}/properties/${encodeURIComponent(pid)}:runReport`, {
+    what: "Google Analytics", method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      dateRanges: [{ startDate: from, endDate: to }],
+      dimensions: [{ name: "date" }, { name: "sessionGoogleAdsCampaignId" }, { name: "sessionGoogleAdsCampaignName" }],
+      metrics: metrics.map((name) => ({ name })),
+      limit: 10000,
+    }),
+  });
+  const [costs, keys] = await Promise.all([report(["advertiserAdImpressions", "advertiserAdClicks", "advertiserAdCost"]), report(["keyEvents"])]);
+  const list = parseGa4GoogleAds(costs, keys).filter((r) => r.impressions || r.clicks || r.cost || r.conversions);
+  await saveAds("google_ads", from, to, list);
+  return list.length;
+}
+
+/** The Google Ads API when it's set up and works; otherwise Google Analytics' copy of the same numbers. */
+async function syncGoogleAdsAny(from: string, to: string): Promise<{ rows: number; message?: string }> {
+  const viaGa = async (why: string) => ({ rows: await syncGoogleAdsViaGa4(from, to), message: `Read through Google Analytics (${why})` });
+  if (!googleAdsReady() || !(await getSetting("google_ads_customer_id"))) return viaGa("no Google Ads API access yet");
+  try {
+    return { rows: await syncGoogleAds(from, to) };
+  } catch (e) {
+    if (!(e instanceof ApiError) || !(await getSetting("ga4_property_id"))) throw e;
+    return viaGa(e.message);
+  }
 }
 
 async function syncGa4(from: string, to: string) {
@@ -292,18 +333,21 @@ export async function syncAll(days = 30): Promise<SyncResult[]> {
   const to = new Date();
   const from = new Date(Date.now() - days * 864e5);
   const span = [ymd(from), ymd(to)] as const;
-  const jobs: [string, () => Promise<number>][] = [];
+  const jobs: [string, () => Promise<number | { rows: number; message?: string }>][] = [];
   const google = await getSetting("google_refresh_token");
-  if (google && googleAdsReady() && (await getSetting("google_ads_customer_id"))) jobs.push(["google_ads", () => syncGoogleAds(...span)]);
-  if (google && googleReady() && (await getSetting("ga4_property_id"))) jobs.push(["ga4", () => syncGa4(...span)]);
+  const adsApi = googleAdsReady() && !!(await getSetting("google_ads_customer_id"));
+  const ga = googleReady() && !!(await getSetting("ga4_property_id"));
+  if (google && (adsApi || ga)) jobs.push(["google_ads", () => syncGoogleAdsAny(...span)]);
+  if (google && ga) jobs.push(["ga4", () => syncGa4(...span)]);
   if (await getSetting("meta_access_token")) jobs.push(["meta_ads", () => syncMeta(...span)]);
 
   return Promise.all(jobs.map(async ([source, run]) => {
     const [r] = await rows<{ id: number }>("insert into sync_runs (source) values ($1) returning id", [source]);
     try {
-      const n = await run();
-      await db().query("update sync_runs set finished_at = now(), ok = true, rows = $2 where id = $1", [r.id, n]);
-      return { source, ok: true, rows: n };
+      const out = await run();
+      const { rows: n, message } = typeof out === "number" ? { rows: out, message: undefined } : out;
+      await db().query("update sync_runs set finished_at = now(), ok = true, rows = $2, message = $3 where id = $1", [r.id, n, message ?? null]);
+      return message ? { source, ok: true, rows: n, message } : { source, ok: true, rows: n };
     } catch (e) {
       const message = e instanceof ApiError ? e.message : "Something went wrong while syncing.";
       if (!(e instanceof ApiError)) console.error(`ad sync ${source} failed`, e);

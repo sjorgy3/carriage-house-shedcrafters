@@ -94,13 +94,16 @@ Spend, clicks and conversions are pulled from Google Ads, Google Analytics (GA4)
    these redirect URIs:
    - `https://www.carriagehousesheds.com/admin/connect/google/callback`
    - `https://admin.carriagehousesheds.com/admin/connect/google/callback`
-3. Get a Google Ads **developer token**. You'll find it in a Google Ads *manager* account under Tools → API Center.
-   Apply for Basic access. Approval takes a few days, and test-only tokens can't read real accounts.
-4. Save the values:
+3. Google Ads API access: Google retired developer tokens on Sep 9, 2026. Access now belongs to the Cloud project
+   that owns the OAuth client. In that project open **APIs & Services → Google Ads API** and request **Explorer
+   access** (usually approved automatically; 2,880 operations a day, plenty for one nightly sync). Until it's
+   granted, Google Ads spend, clicks and key events come in through Google Analytics, which is linked to the Ads
+   account; only calls made straight from an ad need the Ads API. No manager account is needed.
+4. Save the values (the `GoogleAdsDeveloperToken` secret is optional and ignored by Google):
    ```bash
    npm run sst -- secret set GoogleOAuthClientId <id> --stage production
    npm run sst -- secret set GoogleOAuthClientSecret <secret> --stage production
-   npm run sst -- secret set GoogleAdsDeveloperToken <token> --stage production
+   npm run db:migrate   # adds ad_daily.calls
    npm run sst -- deploy --stage production
    ```
 5. On the Marketing page, press **Connect Google**, sign in with an account that can see the ads account and the

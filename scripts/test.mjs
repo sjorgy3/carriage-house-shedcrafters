@@ -91,7 +91,6 @@ try {
     META_GRAPH_BASE: `${fakeUrl}/meta`,
     GOOGLE_OAUTH_CLIENT_ID: FAKE.googleClient,
     GOOGLE_OAUTH_CLIENT_SECRET: FAKE.googleSecret,
-    GOOGLE_ADS_DEVELOPER_TOKEN: FAKE.devToken,
     CRON_SECRET: randomUUID() + randomUUID(),
     FAKE_ADS_URL: fakeUrl,
   };

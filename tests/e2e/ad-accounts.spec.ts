@@ -27,10 +27,10 @@ test("connect Google: picks the accounts, pulls campaigns and Analytics", async 
   await expect(page.locator("#connections")).toContainText("123-456-7890");
   await expect(page.locator("#connections")).toContainText("424242");
 
-  const ads = await q("select campaign_id, campaign, impressions, clicks, cost, conversions from ad_daily where channel = 'google_ads' order by day desc");
+  const ads = await q("select campaign_id, campaign, impressions, clicks, cost, conversions, calls from ad_daily where channel = 'google_ads' order by day desc");
   expect(ads).toEqual([
-    { campaign_id: "111", campaign: "Storage sheds - Utah", impressions: 1000, clicks: 50, cost: 75.5, conversions: 3 },
-    { campaign_id: "111", campaign: "Storage sheds - Utah", impressions: 800, clicks: 30, cost: 44.5, conversions: 1 },
+    { campaign_id: "111", campaign: "Storage sheds - Utah", impressions: 1000, clicks: 50, cost: 75.5, conversions: 3, calls: 2 },
+    { campaign_id: "111", campaign: "Storage sheds - Utah", impressions: 800, clicks: 30, cost: 44.5, conversions: 1, calls: 1 },
   ]); // the empty campaign isn't stored
   expect(await q("select channel_group, sessions from ga_daily order by sessions desc")).toEqual([
     { channel_group: "Paid Search", sessions: 40 }, { channel_group: "Organic Search", sessions: 25 },
@@ -46,6 +46,7 @@ test("connect Google: picks the accounts, pulls campaigns and Analytics", async 
   await expect(campaigns).toContainText("4.4%"); // 80 clicks / 1,800 shown
   await expect(campaigns).toContainText("$120.00");
   await expect(campaigns).toContainText("$1.50"); // per click
+  await expect(campaigns.locator('[data-l="Calls from ad"]').first()).toHaveText("3"); // 2 + 1 calls straight from the ad
   await expect(page.locator("#google-analytics")).toContainText("Paid Search");
 });
 
@@ -77,14 +78,26 @@ test("one platform failing doesn't stop the others, and the error is shown", asy
   const res = await request.post("/api/cron/ad-sync", { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } });
   const { results } = await res.json();
   expect(results).toEqual(expect.arrayContaining([
-    { source: "google_ads", ok: false, message: expect.stringContaining("developer token is not approved") },
+    // The Ads API said no, so the same numbers come from Google Analytics instead
+    { source: "google_ads", ok: true, rows: 1, message: expect.stringContaining("no access level for the Google Ads API") },
     { source: "ga4", ok: true, rows: 2 },
     { source: "meta_ads", ok: true, rows: 2 },
   ]));
-  // Old Google Ads numbers are kept when a sync fails
-  expect((await q("select 1 from ad_daily where channel = 'google_ads'")).length).toBe(2);
+  expect(await q("select campaign_id, campaign, impressions, clicks, cost, conversions from ad_daily where channel = 'google_ads'")).toEqual([
+    { campaign_id: "111", campaign: "Storage sheds - Utah", impressions: 900, clicks: 45, cost: 70.25, conversions: 2 },
+  ]); // "(not set)" (visits that weren't from an ad) isn't a campaign
   await page.goto("/admin/marketing#connections");
-  await expect(page.locator("#connections")).toContainText("developer token is not approved");
+  await expect(page.locator("#connections .mini li", { hasText: "Google Ads" })).toContainText("(via Analytics)");
+
+  // Both down: the error is shown, and old Google Ads numbers are kept
+  await fake("/control/fail?what=ga");
+  const res2 = await request.post("/api/cron/ad-sync", { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } });
+  expect((await res2.json()).results).toEqual(expect.arrayContaining([
+    { source: "google_ads", ok: false, message: expect.stringContaining("backend error") },
+  ]));
+  expect((await q("select 1 from ad_daily where channel = 'google_ads'")).length).toBe(1);
+  await page.reload();
+  await expect(page.locator("#connections")).toContainText("backend error");
 
   await fake("/control/reset");
   await page.getByRole("button", { name: "Sync now" }).click();

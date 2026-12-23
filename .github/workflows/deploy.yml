@@ -1,0 +1,69 @@
+# Deploys the website and admin portal to production. Started by hand:
+#   gh workflow run deploy.yml --ref admin-portal
+# AWS access comes from GitHub's OIDC token and the carriage-house-github-deploy role (infra/github-deploy.yml),
+# which only accepts this repository's admin-portal branch. There are no saved AWS keys.
+name: Deploy to production
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: production
+  cancel-in-progress: false # stopping a deploy halfway leaves SST's state locked
+
+jobs:
+  test:
+    if: github.ref == 'refs/heads/admin-portal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+        env:
+          TEST_DATABASE_URL: postgres://postgres@localhost:5432/postgres
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write # lets this job, and only this job, ask AWS for credentials
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: us-west-2
+          role-to-assume: arn:aws:iam::965296182902:role/carriage-house-github-deploy
+          role-session-name: github-${{ github.run_id }}
+      - name: Deploy
+        run: npm run sst -- deploy --stage production
+        env:
+          SKIP_TESTS: "1" # the test job just ran them; the live check is the next step
+      - name: Check the live site
+        run: npm run test:smoke

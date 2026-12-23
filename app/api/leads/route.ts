@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { insert } from "@/lib/db";
 import { channelFor, cleanTouch } from "@/lib/marketing";
+import { sendQuoteReply } from "@/lib/quote-reply";
 
 // Receives quote requests from the website form and saves them as contacts.
 
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
   const touch = cleanTouch(body.attribution);
   const visitor = body.attribution && typeof body.attribution === "object" ? clip((body.attribution as Record<string, unknown>).visitor, 40) : null;
   try {
-    await insert("contacts", {
+    const saved = await insert("contacts", {
     name,
     phone,
     email,
@@ -58,6 +59,7 @@ export async function POST(req: Request) {
     referrer: touch.referrer ?? null,
     visitor_id: visitor,
     });
+    if (email) await sendQuoteReply({ id: saved.id, name, email });
   } catch (error) {
     console.error("lead insert failed", error);
     return NextResponse.json({ error: "Could not save request" }, { status: 500 });

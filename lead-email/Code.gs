@@ -1,5 +1,4 @@
-// Emails website quote requests to the owner, and a "we got it" reply to the customer if they left
-// an email. Runs as a Google Apps Script web app.
+// Emails website quote requests to the owner. Runs as a Google Apps Script web app.
 const TO = "carriagehousesheds@gmail.com";
 const REPLY_TO = "you+leads@example.com"; // set in the deployed script
 const MAX_PER_HOUR = 20;
@@ -41,32 +40,9 @@ function doPost(e) {
       subject: "New quote request: " + name + (project ? " (" + project + ")" : ""),
       body: rows.filter(r => r[1]).map(r => r[0] + ": " + r[1]).join("\n"),
     });
-    // The request is already in, so a problem with the reply must not look like a failed request
-    try { replyToCustomer(clean(lead.email, 100), name); } catch (err) { console.error("customer reply failed", err); }
     return done(true);
   } catch (err) {
     console.error(err);
     return done(false);
   }
-}
-
-// Anyone can type any address into the form, so the wording is fixed (only a plain first name is
-// filled in), each address gets one reply every 6 hours, and some of the day's email allowance is
-// always kept for the owner's own notifications.
-function replyToCustomer(email, name) {
-  if (!/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(email)) return;
-  const cache = CacheService.getScriptCache(), key = "reply-" + Utilities.base64EncodeWebSafe(email.toLowerCase());
-  if (cache.get(key) || MailApp.getRemainingDailyQuota() <= 30) return;
-  cache.put(key, "1", 21600);
-  const first = name.split(" ")[0], hi = /^[\p{L}'-]{2,20}$/u.test(first) ? "Hi " + first + "," : "Hi,";
-  MailApp.sendEmail({
-    to: email,
-    name: "Carriage House Sheds",
-    replyTo: TO,
-    subject: "We got your shed quote request",
-    body: [hi, "", "Thanks for reaching out to Carriage House Sheds. We got your request, and Bryce or Scott will call or text you within one business day.",
-      "", "Need us sooner, or want to add something? Reply to this email, or call or text 801-580-7925.",
-      "", "Carriage House Sheds", "https://www.carriagehousesheds.com",
-      "", "If you didn't ask for a quote, you can ignore this email."].join("\n"),
-  });
 }

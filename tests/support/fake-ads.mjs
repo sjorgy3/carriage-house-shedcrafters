@@ -3,7 +3,7 @@
 import http from "node:http";
 
 const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
-const state = { fail: new Set() }; // POST /control/fail?what=ads|ga|meta, /control/reset
+const state = { fail: new Set(), emails: [] }; // POST /control/fail?what=ads|ga|meta, /control/reset
 
 export const FAKE = {
   googleClient: "test-google-client", googleSecret: "test-google-secret",
@@ -23,6 +23,15 @@ export function startFakeAds(port) {
 
     if (p === "/control/fail") { state.fail.add(url.searchParams.get("what")); return json(res, 200, {}); }
     if (p === "/control/reset") { state.fail.clear(); return json(res, 200, {}); }
+
+    // Amazon SES: remembers what was sent; addresses starting with "bounce-" are refused
+    if (p === "/control/emails") return json(res, 200, state.emails);
+    if (p === "/v2/email/outbound-emails") {
+      const mail = JSON.parse(body);
+      if (mail.Destination.ToAddresses[0].startsWith("bounce-")) return json(res, 400, { __type: "MessageRejected", message: "refused" });
+      state.emails.push(mail);
+      return json(res, 200, { MessageId: "test" });
+    }
 
     // Google sign-in: the consent screen sends the browser straight back, as if "Allow" was clicked
     if (p === "/google/auth") {

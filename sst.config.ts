@@ -38,7 +38,10 @@ export default $config({
     const isProd = $app.stage === "production";
     const site = new sst.aws.Nextjs("Site", {
       link: [receipts],
-      permissions: [{ actions: ["secretsmanager:GetSecretValue"], resources: [dbSecretArn] }],
+      permissions: [
+        { actions: ["secretsmanager:GetSecretValue"], resources: [dbSecretArn] },
+        { actions: ["ses:SendEmail"], resources: ["arn:aws:ses:us-west-2:965296182902:identity/carriagehousesheds.com"] },
+      ],
       // Browsers check for a newer copy on every visit, so nobody sees the old site after a deploy.
       // CloudFront still keeps files for a day, and each deploy clears them.
       assets: { nonVersionedFilesCacheHeader: "public,max-age=0,s-maxage=86400,must-revalidate" },
@@ -57,6 +60,7 @@ export default $config({
       environment: {
         DB_HOST: database.address,
         DB_SECRET_ARN: dbSecretArn,
+        ...(isProd ? { QUOTE_EMAIL_FROM: "Carriage House Sheds <quotes@carriagehousesheds.com>" } : {}),
         COGNITO_CLIENT_SECRET: cognitoClientSecret.value,
         ANTHROPIC_API_KEY: anthropicApiKey.value,
         GOOGLE_OAUTH_CLIENT_ID: googleOAuthClientId.value,

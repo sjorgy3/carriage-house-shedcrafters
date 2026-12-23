@@ -93,9 +93,14 @@ try {
     GOOGLE_OAUTH_CLIENT_SECRET: FAKE.googleSecret,
     CRON_SECRET: randomUUID() + randomUUID(),
     FAKE_ADS_URL: fakeUrl,
+    // The customer's reply email goes to the fake server too
+    QUOTE_EMAIL_FROM: "Carriage House Sheds <quotes@test.local>",
+    QUOTE_EMAIL_HOURLY_CAP: "1000",
+    AWS_ENDPOINT_URL_SESV2: fakeUrl,
   };
   // Keep real services out of tests
   for (const k of ["DB_HOST", "DB_SECRET_ARN", "ANTHROPIC_API_KEY", "RECEIPTS_BUCKET", "GOOGLE_SERVICE_ACCOUNT_EMAIL", "GOOGLE_PRIVATE_KEY", "GOOGLE_CALENDAR_ID", "APP_URL", "AWS_PROFILE", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"]) delete env[k];
+  Object.assign(env, { AWS_ACCESS_KEY_ID: "test", AWS_SECRET_ACCESS_KEY: "test" }); // fake, for the email client
   // next start reports its own default port (3000) to the app, so say where it really is
   env.APP_URL = `http://localhost:${PORT}`;
 

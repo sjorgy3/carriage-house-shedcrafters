@@ -260,7 +260,7 @@ export function createDesigner(el, opts = {}) {
     // fin: what you see finished; frm: the framing inside; sh: parts that show either way
     const fin = new THREE.Group(), frm = new THREE.Group(), sh = new THREE.Group();
     shed.add(fin, frm, sh);
-    groups = { fin, frm };
+    groups = { fin, frm, sh };
     const r = rng(77), S = spec(o);
     const { L, W, slant, base, wallH, back, front, rise, over, heel } = S;
     const eave = wallH + heel, frontTop = front + heel, backTop = back + heel, sb = -(DECK + D6 + .08);
@@ -469,6 +469,7 @@ export function createDesigner(el, opts = {}) {
     holes.value[2].set(...(o.porch ? [-L / 2 - .2, L / 2 + .2, W / 2 - 1, W / 2 + 5.1] : far));
 
     frameShed({ S, M, sh, frm, openings });
+    Object.assign(groups, { S, M, openings, holes: holes.value });
     fin.visible = !framing; frm.visible = framing;
 
     scene.add(shed);
@@ -523,7 +524,7 @@ export function createDesigner(el, opts = {}) {
     aim(skies[k], new V3(Math.cos(ph) * ring, up, Math.sin(ph) * ring)); skies[k].shadow.needsUpdate = true;
   };
   function relight() { aimSun(0); for (let k = 0; k < SKY_N; k++) aimSky(k, 0); }
-  let n = 0, raf = 0, w = 0, h = 0, running = true, onDone = null, turn = null;
+  let n = 0, raf = 0, w = 0, h = 0, running = !opts.film, onDone = null, turn = null;
   const START = 6; // how many soft passes the instant view counts for, so the picture settles without a jump
   function step(now) {
     raf = 0;
@@ -558,7 +559,7 @@ export function createDesigner(el, opts = {}) {
   function restart() { n = 0; if (!raf && running) raf = requestAnimationFrame(step); }
   controls.addEventListener("change", restart);
   // Stop drawing when scrolled away
-  new IntersectionObserver(es => { running = es[0].isIntersecting; if (running && n <= FRAMES && !raf) raf = requestAnimationFrame(step); }).observe(el);
+  new IntersectionObserver(es => { running = es[0].isIntersecting && !opts.film; if (running && n <= FRAMES && !raf) raf = requestAnimationFrame(step); }).observe(el);
 
   let last = null;
   const resize = () => {
@@ -587,6 +588,21 @@ export function createDesigner(el, opts = {}) {
     },
     snapshot() { pass(outMat, null); return renderer.domElement.toDataURL("image/jpeg", .85); },
     finished() { return n > FRAMES; },
+    /** For scripts/clip (opts.film): the shed's parts, and one finished picture drawn right now */
+    get parts() { return groups; },
+    still(passes) {
+      relight();
+      for (let i = 0; i < passes; i++) {
+        if (i) { aimSun(i); aimSky(i % SKY_N, 1 + Math.floor(i / SKY_N)); }
+        camera.setViewOffset(w, h, halton(i + 1, 2) - .5, halton(i + 1, 3) - .5, w, h);
+        renderer.setRenderTarget(frame); renderer.render(scene, camera);
+        mixMat.uniforms.k.value = 1 / (i + 1);
+        mixMat.uniforms.a.value = accA.texture; mixMat.uniforms.b.value = frame.texture;
+        pass(mixMat, accB); [accA, accB] = [accB, accA];
+      }
+      outMat.uniforms.a.value = accA.texture; pass(outMat, null); camera.clearViewOffset();
+      return renderer.domElement;
+    },
     /** Show the framing (studs, rafters, joists) instead of the finished shed */
     frame(on) { framing = !!on; if (groups) { groups.fin.visible = !framing; groups.frm.visible = framing; relight(); } restart(); },
     get framing() { return framing; },

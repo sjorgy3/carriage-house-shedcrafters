@@ -54,6 +54,12 @@ Resources:
                   - arn:aws:s3:::sst-state-mkbozfcsvxen/*
                   - arn:aws:s3:::sst-asset-mkbozfcsvxen/*
                   - arn:aws:s3:::carriage-house-production-siteassetsbucket-*/*
+              - Sid: LabelUploads # SST tags each function package with the app and stage
+                Effect: Allow
+                Action:
+                  - s3:GetObjectTagging
+                  - s3:PutObjectTagging
+                Resource: arn:aws:s3:::sst-asset-mkbozfcsvxen/*
               - Sid: ReadBucketSettings
                 Effect: Allow
                 Action:

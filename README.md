@@ -18,7 +18,7 @@ Public website plus a private admin portal (a simple CRM) for the business, host
 | --- | --- | --- |
 | Website, admin pages, `/api/leads` | CloudFront + Lambda + S3, deployed with [SST](https://sst.dev) (OpenNext) | `sst.config.ts` |
 | Database | RDS PostgreSQL 17, db.t4g.micro, encrypted, 7-day backups | `infra/stack.yml` |
-| Logins | Cognito user pool with the hosted sign-in page | `infra/stack.yml` |
+| Logins | Face ID / fingerprint and Google (`lib/passkeys.ts`, `lib/google-login.ts`), or email and password through a Cognito user pool | `infra/stack.yml` |
 | Domain | Registered at Wix; DNS in Route 53 (Wix nameservers point to AWS). `carriagehousesheds.com` redirects to `www` | `sst.config.ts` |
 | Receipt photos | Private S3 bucket, encrypted; the app streams files to signed-in admins | `sst.config.ts` |
 | Receipt reading | Claude API (`claude-opus-5-5`), key in the `AnthropicApiKey` secret | `lib/receipts.ts` |
@@ -94,6 +94,8 @@ aws cognito-idp admin-create-user --profile carriage --region us-west-2 \
 ```
 Emails listed in `ADMIN_EMAILS` get full access on first sign-in. Anyone else waits until an admin clicks **Make admin** on the **Users** page. People can also choose **Create an account** at `/admin/login` themselves, and they wait for approval the same way.
 
+**Quick sign-in:** after signing in once, the admin offers to turn on Face ID or a fingerprint (a passkey). Lost phones are removed under **Users → Your Face ID and fingerprint sign-in**. **Continue with Google** appears once `GoogleOAuthClientId` and `GoogleOAuthClientSecret` are set (see below); it matches people by their verified email, so they keep the same account. Both last 30 days per sign-in.
+
 ## Connecting ad accounts (Marketing → Ad accounts)
 
 Spend, clicks and conversions are pulled from Google Ads, Google Analytics (GA4) and Meta every night at
@@ -107,6 +109,8 @@ Spend, clicks and conversions are pulled from Google Ads, Google Analytics (GA4)
    these redirect URIs:
    - `https://www.carriagehousesheds.com/admin/connect/google/callback`
    - `https://admin.carriagehousesheds.com/admin/connect/google/callback`
+   - `https://www.carriagehousesheds.com/admin/auth/google/callback` (Continue with Google on the login page)
+   - `https://admin.carriagehousesheds.com/admin/auth/google/callback`
 3. Google Ads API access: Google retired developer tokens on Sep 9, 2026. Access now belongs to the Cloud project
    that owns the OAuth client. In that project open **APIs & Services → Google Ads API** and request **Explorer
    access** (usually approved automatically; 2,880 operations a day, plenty for one nightly sync). Until it's

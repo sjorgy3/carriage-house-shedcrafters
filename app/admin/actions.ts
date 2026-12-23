@@ -295,6 +295,13 @@ export async function setRole(userId: string, role: "admin" | "pending") {
   revalidatePath("/admin/users");
 }
 
+/** Removes one of your own passkeys, which also signs out anything signed in with it. */
+export async function removePasskey(passkeyId: string) {
+  const { profile } = await requireAdmin();
+  await db().query("delete from passkeys where id = $1 and profile_id = $2", [passkeyId, profile.id]);
+  revalidatePath("/admin/users");
+}
+
 // ---------- calendar ----------
 /** Replaces the calendar feed address, so the old one stops working. */
 export async function resetCalendarFeed() {

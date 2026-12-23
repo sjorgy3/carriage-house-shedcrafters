@@ -3,6 +3,7 @@
 export const ID_COOKIE = "crm_id";
 export const REFRESH_COOKIE = "crm_refresh";
 export const OAUTH_COOKIE = "crm_oauth";
+export const SESSION_COOKIE = "crm_session"; // passkey and Google logins (lib/session.ts)
 
 export function cognito() {
   const domain = process.env.COGNITO_DOMAIN; // https://<prefix>.auth.us-west-2.amazoncognito.com

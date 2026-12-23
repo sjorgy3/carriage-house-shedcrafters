@@ -389,3 +389,9 @@ h3.small { font-size: .85rem; margin: 6px 0 0; color: var(--ink-2); }
   .search-results { left: 0; right: 0; width: auto; max-height: 65vh; }
   [id] { scroll-margin-top: 150px; }
 }
+
+/* Face ID / fingerprint sign-in */
+.auth .btn-big { width: 100%; }
+.passkey-bar { margin-bottom: 18px; }
+.passkey-bar.card { padding: 14px 18px; }
+.passkey-actions { display: flex; gap: 8px; flex-wrap: wrap; }

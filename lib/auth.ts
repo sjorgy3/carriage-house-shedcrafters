@@ -2,12 +2,13 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { CognitoJwtVerifier } from "aws-jwt-verify";
-import { cognito, ID_COOKIE } from "./cognito";
+import { cognito, ID_COOKIE, SESSION_COOKIE } from "./cognito";
 import { row } from "./db";
+import { sessionProfile } from "./session";
 
 export type Profile = { id: string; email: string; full_name: string | null; role: "pending" | "admin" };
 
-function adminEmails(): string[] {
+export function adminEmails(): string[] {
   return (process.env.ADMIN_EMAILS || "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
 }
 
@@ -23,11 +24,14 @@ function idVerifier() {
 }
 
 /**
- * The signed-in user's profile, or null. Checks the Cognito ID token's signature, then creates
+ * The signed-in user's profile, or null. Uses the passkey/Google login if there is one. Otherwise checks the Cognito ID token's signature, then creates
  * or updates their profile. Verified emails listed in ADMIN_EMAILS become admins automatically.
  */
 export async function getViewer(): Promise<{ profile: Profile } | null> {
-  const token = (await cookies()).get(ID_COOKIE)?.value;
+  const jar = await cookies();
+  const quick = await sessionProfile(jar.get(SESSION_COOKIE)?.value);
+  if (quick) return { profile: quick };
+  const token = jar.get(ID_COOKIE)?.value;
   if (!token) return null;
   let claims;
   try {

@@ -95,6 +95,7 @@ export const ENTRIES: Entry[] = [
   cal.section("Jobs without a date", "unscheduled", "unscheduled no date"),
   cal.section("See jobs in your Google Calendar", "google-calendar", "subscribe ics feed iphone phone calendar"),
 
+  users.section("Face ID and fingerprint sign-in", "passkeys", "passkey touch id faceid login password lost phone"),
   users.section("Waiting for approval", "waiting", "pending approve new users requests"),
   users.section("Admins", "admins", "team staff people with access"),
 

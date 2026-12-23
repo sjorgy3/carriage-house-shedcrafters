@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { cookieBase, ID_COOKIE, REFRESH_COOKIE, secondsLeft, tokenRequest } from "./lib/cognito";
+import { cookieBase, ID_COOKIE, REFRESH_COOKIE, secondsLeft, SESSION_COOKIE, tokenRequest } from "./lib/cognito";
 
 // Keeps the admin login fresh (Cognito ID tokens last an hour; the refresh token 30 days)
 // and sends signed-out visitors to the login page. Pages still verify the token themselves.
@@ -20,6 +20,9 @@ export async function proxy(request: NextRequest) {
       return res;
     }
   }
+
+  // Signed in with a passkey or Google: the page checks the login against the database
+  if (request.cookies.has(SESSION_COOKIE)) return NextResponse.next();
 
   const to = request.nextUrl.clone();
   to.pathname = "/admin/login";

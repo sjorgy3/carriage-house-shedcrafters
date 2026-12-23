@@ -4,6 +4,7 @@ import { getViewer } from "@/lib/auth";
 import Nav from "./Nav";
 import StaffMark from "../components/StaffMark";
 import SearchBar from "../components/SearchBar";
+import PasskeyPrompt from "../components/PasskeyPrompt";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +43,7 @@ export default async function PortalLayout({ children }: { children: React.React
         </div>
       </header>
       <StaffMark />
-      <main className="page">{children}</main>
+      <main className="page"><PasskeyPrompt />{children}</main>
     </div>
   );
 }

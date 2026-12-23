@@ -5,11 +5,40 @@
 
 -- ---------- Profiles (one per Cognito login) ----------
 create table if not exists profiles (
-  id text primary key,                 -- Cognito user "sub"
+  id text primary key,                 -- Cognito user "sub", or "google:<sub>"
   email text not null,
   full_name text,
   role text not null default 'pending' check (role in ('pending', 'admin')),
   created_at timestamptz not null default now()
+);
+
+-- ---------- Quick sign-in: Face ID / fingerprint (passkeys) and Google ----------
+create table if not exists passkeys (
+  id text primary key,                 -- credential id from the phone or computer
+  profile_id text not null references profiles (id) on delete cascade,
+  public_key bytea not null,           -- only checks signatures; no fingerprint or face data ever leaves the device
+  counter bigint not null default 0,
+  transports text[] not null default '{}',
+  device text not null,                -- "iPhone", "Mac", ...
+  created_at timestamptz not null default now(),
+  last_used_at timestamptz
+);
+create index if not exists passkeys_profile_idx on passkeys (profile_id);
+
+-- One-time codes a device signs to prove it's there. Each works once, for five minutes.
+create table if not exists passkey_challenges (
+  challenge text primary key,
+  profile_id text references profiles (id) on delete cascade, -- set when adding a passkey, empty when signing in
+  expires_at timestamptz not null
+);
+
+-- Logins made with a passkey or Google. The cookie holds a random token; only its hash is kept here.
+create table if not exists sessions (
+  token_hash text primary key,
+  profile_id text not null references profiles (id) on delete cascade,
+  passkey_id text references passkeys (id) on delete cascade, -- removing a passkey signs out its logins
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null
 );
 
 -- ---------- Contacts (website quote requests + manual entries) ----------

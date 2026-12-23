@@ -36,6 +36,14 @@ export function startFakeAds(port) {
     // Google sign-in: the consent screen sends the browser straight back, as if "Allow" was clicked
     if (p === "/google/auth") {
       const back = new URL(url.searchParams.get("redirect_uri"));
+      if (url.searchParams.get("scope") === "openid email profile" && url.searchParams.get("client_id") === FAKE.googleClient) {
+        // Admin sign-in: the code carries who "signed in" (tests can make their own codes)
+        const who = { email: "admin@test.local", email_verified: true, name: "Test Admin", sub: "g-admin", nonce: url.searchParams.get("nonce") };
+        back.searchParams.set("code", `login.${Buffer.from(JSON.stringify(who)).toString("base64url")}`);
+        back.searchParams.set("state", url.searchParams.get("state"));
+        res.writeHead(302, { location: back.toString() });
+        return res.end();
+      }
       if (url.searchParams.get("client_id") !== FAKE.googleClient || !url.searchParams.get("scope")?.includes("adwords")) return json(res, 400, { error: "invalid_request" });
       back.searchParams.set("code", "good-code");
       back.searchParams.set("state", url.searchParams.get("state"));
@@ -45,6 +53,10 @@ export function startFakeAds(port) {
     if (p === "/google/token") {
       const f = new URLSearchParams(body);
       if (f.get("client_id") !== FAKE.googleClient || f.get("client_secret") !== FAKE.googleSecret) return json(res, 401, { error: "invalid_client" });
+      if (f.get("code")?.startsWith("login.")) {
+        const claims = { iss: "https://accounts.google.com", aud: FAKE.googleClient, exp: Date.now() / 1000 + 3600, ...JSON.parse(Buffer.from(f.get("code").slice(6), "base64url").toString()) };
+        return json(res, 200, { id_token: `x.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.x` });
+      }
       if (f.get("grant_type") === "authorization_code" && f.get("code") === "good-code") return json(res, 200, { access_token: FAKE.access, refresh_token: FAKE.refresh, scope: "adwords analytics.readonly" });
       if (f.get("grant_type") === "refresh_token" && f.get("refresh_token") === FAKE.refresh) return json(res, 200, { access_token: FAKE.access, expires_in: 3599 });
       return json(res, 400, { error: "invalid_grant", error_description: "Bad code" });

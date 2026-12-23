@@ -9,6 +9,9 @@ export async function isolate(context: BrowserContext) {
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: "true" }) });
   });
   await context.route(/googletagmanager\.com|google-analytics\.com|googleadservices\.com|doubleclick\.net/, (route) => route.abort());
+  // The 3D view is very slow on machines without a graphics card (GitHub Actions) and made every test that
+  // scrolls past it slow too. The page works without it; the live check after a deploy makes sure it loads.
+  await context.route(/\/designer\.js/, (route) => route.abort());
   return { emails };
 }
 

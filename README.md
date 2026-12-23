@@ -128,13 +128,15 @@ the ad account, then generate a token with `ads_read`. On the Marketing page, pa
 
 ## Tests
 
-`npm test` builds the app and runs about 90 automated tests against a throwaway Postgres database (Homebrew's `postgresql@18`, or `TEST_DATABASE_URL`). Nothing touches the real database, email, Google or AWS:
+`npm test` builds the app and runs about 125 automated tests against a throwaway Postgres database (Homebrew's `postgresql@18`, or `TEST_DATABASE_URL`). Nothing touches the real database, email, Google or AWS:
 
 | Group | Folder | What it checks |
 | --- | --- | --- |
 | `unit` | `tests/unit` | Channel sorting (Google Ads, search, social…), money and date formatting |
 | `api` | `tests/api` | Quote requests (`/api/leads`), click tracking (`/api/t`), admin access rules, the calendar feed |
-| `e2e` / `mobile` | `tests/e2e` | A real Chrome, at computer and iPhone size: every page loads without errors and fits the screen, the 3D designer, the quote form (the email script is faked), click tracking end to end, and the admin portal (leads, job tracker, marketing, calendar) |
+| `e2e` / `mobile` | `tests/e2e` | A real Chrome, at computer and iPhone size: every page loads without errors and fits the screen, the gallery, the quote form (the email script is faked), click tracking end to end, and the admin portal (leads, job tracker, marketing, calendar) |
+
+The 3D designer isn't covered by `npm test`: drawing it takes minutes on machines without a graphics card, such as GitHub's. Try designer changes in a browser before deploying. The live check only makes sure it loads.
 
 Tests sign in with tokens made from a test key (`tests/support/auth.ts`); `lib/auth.ts` accepts that key only when `TEST_JWKS` is set and never on AWS.
 

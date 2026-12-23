@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { isUuid, row, rows } from "@/lib/db";
-import { day, money, stamp } from "@/lib/format";
+import { day, money, stamp, textLink } from "@/lib/format";
 import { label, type Contact, type Job } from "@/lib/constants";
 import { deleteContact, setCrossedOff, setOptIn, setReachedOut, updateContact } from "../../../actions";
 import ContactFields from "../../../components/ContactFields";
@@ -31,7 +31,7 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
         </div>
         <div className="actions">
           {digits && <a className="btn btn-line" href={`tel:${digits}`}>Call</a>}
-          {digits && <a className="btn btn-line" href={`sms:${digits}`}>Text</a>}
+          {digits && <a className="btn btn-line" href={textLink(digits, c.name)}>Text</a>}
           {c.email && <a className="btn btn-line" href={`mailto:${c.email}`}>Email</a>}
           <Link className="btn btn-copper" href={`/admin/jobs/new?contact=${c.id}`}>Create job</Link>
         </div>

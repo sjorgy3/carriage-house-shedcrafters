@@ -31,3 +31,10 @@ export function ago(d: string | null | undefined) {
 }
 
 export const hoursSince = (d: string | null | undefined) => (d ? (Date.now() - new Date(d).getTime()) / 3.6e6 : 0);
+
+/** Opens a text to this person already started with "Hey Larry! ". The "?&" form works on both iPhone and Android. */
+export function textLink(digits: string, name: string | null | undefined) {
+  const first = (name || "").trim().split(/\s+/)[0];
+  const hey = first ? `Hey ${first[0].toUpperCase()}${first.slice(1)}! ` : "Hey! ";
+  return `sms:${digits}?&body=${encodeURIComponent(hey)}`;
+}

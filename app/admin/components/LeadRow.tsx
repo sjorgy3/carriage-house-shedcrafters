@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useOptimistic, useTransition } from "react";
 import { setCrossedOff, setReachedOut } from "../actions";
+import { textLink } from "@/lib/format";
 
 export type Lead = {
   id: string; name: string; phone: string | null; email: string | null; city: string | null;
@@ -60,7 +61,7 @@ export default function LeadRow({ lead, compact = false }: { lead: Lead; compact
         {!compact && lead.message && <p className="lead-msg">{lead.message}</p>}
         <div className="lead-contact">
           {digits && <a href={`tel:${digits}`}>Call {lead.phone}</a>}
-          {digits && <a href={`sms:${digits}`}>Text</a>}
+          {digits && <a href={textLink(digits, lead.name)}>Text</a>}
           {lead.email && <a href={`mailto:${lead.email}`}>Email</a>}
         </div>
         {(state.reached && lead.reached_out_at) || (state.crossed && lead.crossed_off_at) ? (

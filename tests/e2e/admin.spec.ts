@@ -36,6 +36,7 @@ test("leads: tick reached out, then cross off and put back", async ({ page }) =>
   const row = leadRow(page, name);
   await expect(row).toBeVisible();
   await expect(row.getByRole("link", { name: /Call/ })).toHaveAttribute("href", "tel:8015550123");
+  await expect(row.getByRole("link", { name: "Text" })).toHaveAttribute("href", "sms:8015550123?&body=Hey%20Lead!%20");
 
   await row.getByRole("checkbox").check();
   const [r1] = await waitForRows("select reached_out_by from contacts where id = $1 and reached_out_at is not null", [id]);

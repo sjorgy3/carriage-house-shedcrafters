@@ -13,7 +13,7 @@ form.addEventListener("submit", async e => {
   for (const k in errors) { el[k].classList.toggle("err", !!errors[k]); el[k].setAttribute("aria-invalid", !!errors[k]); document.getElementById("e-" + k).textContent = errors[k]; }
   const bad = Object.keys(errors).find(k => errors[k]);
   if (bad) { el[bad].focus(); return; }
-  const lead = { project, details: "", timeline: "", name, phone, city: val("city"),
+  const lead = { project, details: "", timeline: "", name, phone, email: el.email ? val("email") : "", city: val("city"),
     message: [val("message") && `Notes: ${val("message")}`, `Page: ${location.pathname}`].filter(Boolean).join(" | ") };
   const btn = form.querySelector(".submit"), label = btn.textContent, fail = document.getElementById("fail");
   btn.disabled = true; btn.textContent = "Sending…"; fail.classList.remove("on");

@@ -417,7 +417,7 @@ form.addEventListener("submit", async e => {
   for (const k in errors) { el[k].classList.toggle("err", !!errors[k]); el[k].setAttribute("aria-invalid", !!errors[k]); $("e-" + k).textContent = errors[k]; }
   const bad = Object.keys(errors).find(k => errors[k]);
   if (bad) { if (bad === "email") $("add").open = true; el[bad].focus(); return; }
-  const lead = { project: use, details: touched ? sizeText() : "", timeline: "", name, phone, city: val("city"),
+  const lead = { project: use, details: touched ? sizeText() : "", timeline: "", name, phone, email, city: val("city"),
     message: [email && `Email: ${email}`, val("message") && `Notes: ${val("message")}`, touched && `Design: ${designText()}`, saved.size && `Likes photos: ${savedText()}`].filter(Boolean).join(" | ") };
   const btn = $$(".submit", form)[0], label = btn.textContent;
   btn.disabled = true; btn.textContent = "Sending…"; $("fail").classList.remove("on");

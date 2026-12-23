@@ -28,7 +28,8 @@ The app's Lambda functions run outside a VPC, so the database accepts connection
 
 ## How quote requests flow
 When someone submits a quote form, the page sends it two ways at once:
-1. **Email** to carriagehousesheds@gmail.com through the Google Apps Script in [`lead-email/`](lead-email/Code.gs).
+1. **Email** to carriagehousesheds@gmail.com through the Google Apps Script in [`lead-email/`](lead-email/Code.gs). If the customer left an email, the script also sends them a short "we got your request" reply.
+   Deploying the site doesn't update the script: paste `Code.gs` into the project at script.google.com, set `REPLY_TO`, then **Deploy → Manage deployments → Edit → New version** (this keeps the same address).
 2. **Saved as a contact** in the admin portal through `/api/leads`.
 
 The customer sees "Thanks! We'll reach out soon." if either one works.

@@ -19,7 +19,8 @@ test("home page: a quote request reaches the admin portal and the email, tagged 
 
   const [c] = await waitForRows("select * from contacts where name = $1", [name]);
   expect(c).toMatchObject({ phone: "801-555-0142", email: "e2e@example.com", source: "website", channel: "google_ads", utm_campaign: "e2e-quote", visitor_id: v, landing_page: "/" });
-  expect(emails.some((e) => e.name === name)).toBe(true);
+  // the email script needs the address to send the customer their reply
+  expect(emails.find((e) => e.name === name)).toMatchObject({ email: "e2e@example.com" });
   const kinds = (await waitForRows<{ kind: string }>("select kind from site_events where visitor = $1 and kind in ('form_start', 'quote')", [v], 2)).map((r) => r.kind);
   expect(kinds.sort()).toEqual(["form_start", "quote"]);
 });

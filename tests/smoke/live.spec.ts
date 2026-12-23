@@ -27,8 +27,13 @@ for (const path of ["/", "/storage-sheds", "/backyard-office"]) {
 }
 
 test("the 3D designer loads", async ({ page }) => {
-  await page.goto("/#design");
-  await expect(page.locator("#view canvas")).toBeVisible({ timeout: 20_000 });
+  // Files added by a deploy can take a minute or so to show up everywhere on CloudFront, so keep trying
+  test.setTimeout(150_000);
+  await expect(async () => {
+    await page.goto("/");
+    await page.locator("#design").scrollIntoViewIfNeeded();
+    await expect(page.locator("#view canvas")).toBeVisible({ timeout: 10_000 });
+  }).toPass({ timeout: 120_000, intervals: [5_000] });
 });
 
 test("the team's browser sends no tracking", async ({ page }) => {

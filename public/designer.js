@@ -91,53 +91,62 @@ function osbTexture() {
   return { map: t };
 }
 
-// ---------- The yard: sky, lawn and a distant tree line, all drawn in code ----------
+// ---------- The yard: sky, mown lawn, and out-of-focus trees like the background of a product photo ----------
 const NOISE = `
   float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
-  float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * vnoise(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }`;
+  float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * vnoise(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }
+  float h31(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+  float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0);
+    return mix(mix(mix(h31(i), h31(i + e.yxx), f.x), mix(h31(i + e.xyx), h31(i + e.yyx), f.x), f.y),
+               mix(mix(h31(i + e.xxy), h31(i + e.yxy), f.x), mix(h31(i + e.xyy), h31(i + e.yyy), f.x), f.y), f.z); }`;
 const SKY = `${NOISE}
-  uniform vec3 sunDir, haze, zenith, horizon; varying vec3 vP;
+  uniform vec3 sunDir, zenith, horizon; varying vec3 vP;
   void main() {
     vec3 d = normalize(vP - cameraPosition);
     float y = max(d.y, 0.0), sd = max(dot(d, sunDir), 0.0);
-    vec3 c = mix(horizon, zenith, pow(y, 0.5));
-    c += vec3(1.0, 0.86, 0.62) * (pow(sd, 5.0) * 0.16 + pow(sd, 400.0) * 3.0);
-    vec2 uv = d.xz / (y + 0.14) * 1.1;
-    float cl = smoothstep(0.5, 0.82, fbm(uv + vec2(4.0, 1.5))) * smoothstep(0.02, 0.3, y);
-    c = mix(c, vec3(0.92, 0.93, 0.95) * (0.82 + 0.3 * sd), cl * 0.7);
-    c = mix(c, haze, exp(-y * 9.0) * 0.85);
-    // far mountains on the horizon (high on one side, foothills elsewhere)
-    vec2 ring = vec2(cos(atan(d.z, d.x)), sin(atan(d.z, d.x)));
-    float big = smoothstep(-0.2, 0.9, dot(ring, normalize(vec2(-0.55, -0.85))));
-    float ridge = 0.02 + (0.02 + 0.15 * big) * pow(fbm(ring * 2.2 + 9.0), 1.3) * 1.5 + 0.012 * (vnoise(ring * 45.0) - 0.5) * big;
-    if (d.y < ridge) {
-      float hgt = clamp(d.y / max(ridge, 0.001), 0.0, 1.0);
-      float shade = 0.85 + 0.3 * vnoise(ring * 60.0 + d.y * 80.0); // gullies and ridges
-      vec3 m = mix(haze, vec3(0.36, 0.44, 0.54) * shade, 0.35 + 0.35 * big);
-      m = mix(m, vec3(0.82, 0.86, 0.92), smoothstep(0.86, 1.0, hgt) * smoothstep(0.1, 0.14, ridge) * 0.45); // snow on the peaks
-      c = mix(haze, m, 0.5 + 0.5 * hgt);
-    }
+    vec3 c = mix(horizon, zenith, 1.0 - exp(-y * 4.2));
+    c += vec3(1.0, 0.9, 0.72) * (pow(sd, 6.0) * 0.1 + pow(sd, 500.0) * 4.0);
+    // thin, soft clouds
+    vec2 uv = d.xz / (y + 0.22) * vec2(0.75, 1.1);
+    float cl = smoothstep(0.46, 0.86, fbm(uv + vec2(4.0, 1.5))) * smoothstep(0.03, 0.22, y);
+    c = mix(c, vec3(1.0, 1.0, 1.02), cl * 0.55);
     gl_FragColor = vec4(c, 1.0);
   }`;
-const LAWN = `${NOISE}
-  uniform vec3 haze, light; varying vec3 vP;
+// A ring of trees and hedge around the yard. Edges are soft on purpose: the camera is focused on the shed.
+const TREES = `${NOISE}
+  uniform vec3 hedge; uniform float cells, cellFt, seed, tall, soft, haze; uniform vec3 hazeC; varying vec3 vP;
   void main() {
-    vec2 p = vP.xz;
-    float macro = fbm(p * 0.025), mid = fbm(p * 0.3 + 7.0);
-    vec3 c = mix(vec3(0.07, 0.12, 0.028), vec3(0.15, 0.22, 0.055), clamp(macro * 1.1 + mid * 0.6 - 0.4, 0.0, 1.0));
-    c = mix(c, vec3(0.2, 0.22, 0.08), smoothstep(0.62, 0.8, fbm(p * 0.09 + 3.0)) * 0.35); // a few drier patches
-    // freshly mowed stripes, 5 ft wide
-    float st = smoothstep(0.42, 0.58, abs(fract(p.x / 10.0 + 0.25) - 0.5) * 2.0);
-    c *= 0.94 + 0.12 * st;
-    // blades up close, faded out where they'd shimmer
-    float fw = length(fwidth(p)), blades = vnoise(p * vec2(9.0, 26.0)) * 0.5 + vnoise(p * vec2(23.0, 7.0)) * 0.5;
-    c *= mix(1.0, 0.72 + 0.56 * blades, 1.0 - smoothstep(0.02, 0.09, fw));
-    c *= light;
-    float dist = length(vP - cameraPosition);
-    c = mix(c, haze, 1.0 - exp(-pow(dist / 260.0, 1.4)));
-    gl_FragColor = vec4(c, 1.0);
+    float u = (atan(vP.z, vP.x) / 6.2831853 + 0.5) * cells, id = floor(u), y = vP.y;
+    float wob = n3(vP * 0.17 + seed) * 0.7 + n3(vP * 0.34 + seed) * 0.3, leaf = n3(vP * 0.32 + seed * 3.0), leaf2 = n3(vP * 0.75 + seed);
+    float hh = tall * 0.24 + wob * tall * 0.16;
+    float cov = smoothstep(soft, -soft, y - hh);
+    vec3 dark = vec3(0.03, 0.055, 0.02), lit = vec3(0.17, 0.235, 0.07);
+    vec3 col = mix(hedge, mix(dark, lit, clamp(leaf * 0.75 + leaf2 * 0.3 + (y / hh - 0.7) * 0.5, 0.0, 1.0)), smoothstep(0.0, 2.5, y));
+    for (int k = -1; k <= 1; k++) {
+      float c = id + float(k), m = mod(c, cells);
+      float r1 = h21(vec2(m, seed)), r2 = h21(vec2(m, seed + 7.0)), r3 = h21(vec2(m, seed + 13.0)), r4 = h21(vec2(m, seed + 23.0));
+      if (r4 < 0.22) continue;
+      float rx = cellFt * (0.42 + r2 * 0.34), ry = tall * (0.3 + r3 * 0.26), cy = tall * 0.24 + ry * 0.8;
+      vec2 q = vec2((u - c - 0.5 - (r1 - 0.5) * 0.5) * cellFt / rx, (y - cy) / ry);
+      float l = length(q) + (wob - 0.5) * 0.62 + (leaf - 0.5) * 0.12, e = soft / rx * 1.5;
+      float a = smoothstep(1.0 + e, 1.0 - e, l);
+      float sunny = clamp(0.42 + 0.5 * dot(q, vec2(0.3, 0.8)), 0.0, 1.0);
+      vec3 tint = mix(vec3(0.86, 1.0, 0.9), vec3(1.2, 1.06, 0.72), r1);
+      col = mix(col, mix(dark, lit, smoothstep(0.0, 1.0, sunny * 0.8 + (leaf - 0.5) * 0.6 + (leaf2 - 0.5) * 0.3)) * tint, a);
+      cov = max(cov, a);
+    }
+    gl_FragColor = vec4(mix(col, hazeC, haze), cov);
+  }`;
+// Shared by the ground and the grass blades so they always match
+const LAWN = `${NOISE}
+  vec3 lawnColor(vec2 p) {
+    float big = fbm(p * 0.035), mid = fbm(p * 0.28 + 7.0);
+    vec3 c = mix(vec3(0.05, 0.095, 0.02), vec3(0.105, 0.165, 0.04), clamp(big * 0.9 + mid * 0.7 - 0.3, 0.0, 1.0));
+    c = mix(c, vec3(0.15, 0.17, 0.06), smoothstep(0.58, 0.8, fbm(p * 0.11 + 3.0)) * 0.3);
+    // freshly mown stripes, 5 ft wide
+    return c * (0.93 + 0.14 * smoothstep(0.4, 0.6, abs(fract((p.x * 0.8 + p.y * 0.6) / 10.0) - 0.5) * 2.0));
   }`;
 const VERT = "varying vec3 vP; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }";
 
@@ -147,83 +156,104 @@ export function createDesigner(el, opts = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance", preserveDrawingBuffer: !!opts.keep });
   renderer.setPixelRatio(opts.ratio || Math.min(devicePixelRatio, phone ? 1.75 : 2));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NoToneMapping;
   el.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 900);
   const controls = new OrbitControls(camera, renderer.domElement);
-  Object.assign(controls, { enablePan: false, enableZoom: false, minPolarAngle: 1.0, maxPolarAngle: 1.5, rotateSpeed: .7 });
+  Object.assign(controls, { enablePan: false, enableZoom: false, minPolarAngle: 1.0, maxPolarAngle: 1.5, rotateSpeed: .7, enableDamping: true, dampingFactor: .12 });
   renderer.domElement.style.touchAction = "pan-y";
 
-  const SUN = new V3(.24, .74, .63).normalize();
-  const haze = new THREE.Color(0xbfcdd8), U = {
-    sunDir: { value: SUN }, haze: { value: haze }, zenith: { value: new THREE.Color(0x5d8fc9) }, horizon: { value: new THREE.Color(0xc3d3e0) },
-    light: { value: new THREE.Color(1.2, 1.18, 1.08) },
-  };
-  scene.fog = new THREE.FogExp2(haze, .0024);
-  const skyMat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: SKY, side: THREE.BackSide, depthWrite: false });
-  const lawnMat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: LAWN });
-  const skyGeo = new THREE.SphereGeometry(600, 64, 32), lawnGeo = new THREE.CircleGeometry(600, 160).rotateX(-Math.PI / 2);
-  const sky = new THREE.Mesh(skyGeo, skyMat), lawn = new THREE.Mesh(lawnGeo, lawnMat);
+  const SUN = new V3(.52, .6, .6).normalize(), YARD = 150; // the trees start this far out
+  const hedge = new THREE.Color(.045, .075, .025);
+  const U = { sunDir: { value: SUN }, zenith: { value: new THREE.Color(.2, .42, .82) }, horizon: { value: new THREE.Color(.95, 1.1, 1.24) } };
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 48, 24), new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: SKY, side: THREE.BackSide, depthWrite: false }));
   sky.renderOrder = -1;
-  const shadowPlane = new THREE.Mesh(new THREE.CircleGeometry(40, 48).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: .55, color: 0x0a1204 }));
-  shadowPlane.position.y = .02; shadowPlane.receiveShadow = true;
-  scene.add(sky, lawn, shadowPlane, treeLine());
+  const ring = (radius, cells, tall, soft, haze, seed, order) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, tall * 1.5, 96, 1, true).translate(0, tall * .75, 0), new THREE.ShaderMaterial({
+      uniforms: { hedge: { value: hedge }, cells: { value: cells }, cellFt: { value: radius * 6.2832 / cells }, seed: { value: seed }, tall: { value: tall }, soft: { value: soft }, haze: { value: haze }, hazeC: { value: new THREE.Color(.6, .74, .84) } },
+      vertexShader: VERT, fragmentShader: TREES, side: THREE.BackSide, transparent: true, depthWrite: false }));
+    m.renderOrder = order; return m;
+  };
+  const rings = [ring(330, 58, 60, 4.2, .55, 3, 1), ring(225, 44, 40, 2.8, .26, 11, 2), ring(YARD, 38, 21, 1.8, .05, 29, 3)];
 
-  // A tree line far off across the yards, softened by the haze
-  function treeLine() {
-    const r = rng(5), geo = new THREE.IcosahedronGeometry(1, 3), v = new V3(), P = geo.attributes.position;
-    for (let i = 0; i < P.count; i++) { // lumpy canopy instead of a smooth ball
-      v.fromBufferAttribute(P, i);
-      const k = 1 + Math.sin(v.x * 3.1 + 1.7) * Math.sin(v.y * 2.7 + .3) * Math.sin(v.z * 3.3 + 2.1) * .22 + Math.sin(v.x * 5.3) * Math.sin(v.y * 4.9 + 1) * Math.sin(v.z * 5.7) * .07;
-      v.multiplyScalar(k); if (v.y < -.35) v.y = -.35 - (v.y + .35) * .3;
-      P.setXYZ(i, v.x, v.y, v.z);
+  // Lawn: the ground plus real blades near the shed. Both take the same light and shadows.
+  const lawnMat = new THREE.MeshLambertMaterial(), bladeMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
+  const holes = { value: [0, 1, 2].map(() => new THREE.Vector4()) }; // where nothing grows: shed, ramp, patio
+  lawnMat.onBeforeCompile = m => {
+    m.uniforms.hedge = { value: hedge };
+    m.vertexShader = "varying vec3 vW;\n" + m.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.0)).xyz;");
+    m.fragmentShader = `varying vec3 vW; uniform vec3 hedge;\n${LAWN}\n` + m.fragmentShader
+      .replace("#include <color_fragment>", `vec2 p = vW.xz; vec3 c = lawnColor(p);
+        float fw = length(fwidth(p)), near = 1.0 - smoothstep(18.0, 42.0, length(p));
+        float tex = vnoise(p * vec2(9.0, 23.0)) * 0.5 + vnoise(p * vec2(21.0, 7.0)) * 0.5;
+        c *= mix(1.0, 0.62 + 0.76 * tex, 1.0 - smoothstep(0.03, 0.14, fw));
+        diffuseColor.rgb = c * mix(1.0, 0.72, near); // soil and stems under the blades`)
+      .replace("#include <opaque_fragment>", `#include <opaque_fragment>
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, hedge, smoothstep(${YARD - 75}.0, ${YARD}.0, length(vW.xz)) * 0.9);`);
+  };
+  bladeMat.onBeforeCompile = m => {
+    m.uniforms.holes = holes;
+    m.vertexShader = `uniform vec4 holes[3]; varying vec3 vBlade;\n${LAWN}\n` + m.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+      vec2 at = instanceMatrix[3].xz; float keep = 1.0 - smoothstep(20.0, 44.0, length(at));
+      vec2 tip = (instanceMatrix * vec4(position, 1.0)).xz;
+      for (int i = 0; i < 3; i++) if (tip.x > holes[i].x && tip.x < holes[i].y && tip.y > holes[i].z && tip.y < holes[i].w) keep = 0.0;
+      // longer where a mower can't reach, right along the walls
+      vec2 off = max(vec2(holes[0].x, holes[0].z) - at, at - vec2(holes[0].y, holes[0].w));
+      transformed *= keep; transformed.y *= 1.0 + 1.3 * smoothstep(0.75, 0.1, max(off.x, off.y));
+      vBlade = lawnColor(at) * (0.7 + ${phone ? .95 : 1.5} * uv.y) * (0.84 + 0.5 * h21(at * 3.1 + uv.x));`);
+    m.fragmentShader = "varying vec3 vBlade;\n" + m.fragmentShader.replace("#include <color_fragment>", "diffuseColor.rgb = vBlade;")
+      .replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal), nonPerturbedNormal = normal;"); // light every blade like the ground, from both sides
+  };
+  const lawn = new THREE.Mesh(new THREE.CircleGeometry(YARD + 5, 96).rotateX(-Math.PI / 2), lawnMat);
+  lawn.receiveShadow = true;
+  scene.add(sky, ...rings, lawn, grass());
+  function grass() {
+    const r = rng(41), pos = [], nor = [], uv = [], blades = 6, thick = phone ? .026 : .021;
+    for (let i = 0; i < blades; i++) { // a small tuft
+      const a = r() * 6.28, d = r() * .15, x = Math.cos(a) * d, z = Math.sin(a) * d, b = r() * 6.28, dx = Math.cos(b) * thick / 2, dz = Math.sin(b) * thick / 2, h = .1 + r() * .1, lean = r() * 6.28, k = .03 + r() * .06, id = r();
+      pos.push(x - dx, 0, z - dz, x + dx, 0, z + dz, x + Math.cos(lean) * k, h, z + Math.sin(lean) * k);
+      nor.push(0, 1, 0, 0, 1, 0, 0, 1, 0); uv.push(id, 0, id, 0, id, 1);
     }
-    geo.computeVertexNormals();
-    const n = phone ? 1100 : 2000, mat = new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: .6 });
-    const trees = new THREE.InstancedMesh(geo, mat, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
-    let i = 0;
-    while (i < n) {
-      const a = r() * Math.PI * 2, d = 330 + r() * 220, cx = Math.cos(a) * d, cz = Math.sin(a) * d, tall = 16 + r() * 22, wide = 7 + r() * 9;
-      const parts = 6 + Math.floor(r() * 8);
-      for (let k = 0; k < parts && i < n; k++, i++) {
-        const s = wide * (.45 + r() * .45), y = Math.max(s * .7, tall * (.3 + r() * .6));
-        q.setFromEuler(new THREE.Euler(r() * 6, r() * 6, r() * 6));
-        m4.compose(new V3(cx + (r() - .5) * wide * 2.2, y, cz + (r() - .5) * wide * 2.2), q, new V3(s, s * (.85 + r() * .35), s));
-        trees.setMatrixAt(i, m4);
-        trees.setColorAt(i, col.setHSL(.24 + r() * .08, .3 + r() * .2, .07 + r() * .07));
-      }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    const count = phone ? 30000 : 60000, mesh = new THREE.InstancedMesh(g, bladeMat, count), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), at = new V3(), sc = new V3();
+    for (let i = 0; i < count; i++) {
+      const a = r() * 6.2832, d = 44 * Math.pow(r(), phone ? .8 : .66), k = .8 + r() * .5;
+      m4.compose(at.set(Math.cos(a) * d, 0, Math.sin(a) * d), q.setFromAxisAngle(up, r() * 6.2832), sc.set(k, k * (.8 + r() * .5), k));
+      mesh.setMatrixAt(i, m4);
     }
-    return trees;
+    mesh.receiveShadow = true; mesh.frustumCulled = false;
+    return mesh;
   }
 
-  const mkLight = (color, intensity) => {
+  // One sun plus a handful of soft lights spread over the sky. Their shadows are drawn when the shed changes, not
+  // while the view turns, so shadows stay put and look the same moving or still.
+  const mkLight = (color, intensity, size, radius) => {
     const l = new THREE.DirectionalLight(color, intensity);
-    l.castShadow = true;
-    const m = phone ? 1024 : 2048;
-    l.shadow.mapSize.set(m, m);
-    Object.assign(l.shadow.camera, { left: -21, right: 21, top: 21, bottom: -21, near: 5, far: 110 });
-    l.shadow.normalBias = .035; l.shadow.bias = -.0004; l.shadow.radius = 2;
+    l.castShadow = true; l.shadow.mapSize.set(size, size); l.shadow.radius = radius; l.shadow.autoUpdate = false;
     scene.add(l, l.target);
-    l.target.position.set(0, 3, 0);
     return l;
   };
-  const sun = mkLight(0xfff1dc, 4.1), skyLight = mkLight(0xeaf0f8, 2.3);
+  const SKY_N = phone ? 4 : 6;
+  const sun = mkLight(0xffeccf, 4.7, phone ? 1536 : 3072, phone ? 1.2 : 1.6);
+  const skies = Array.from({ length: SKY_N }, () => mkLight(0xf0f3f8, 2.2 / SKY_N, phone ? 512 : 1024, 2.6));
 
-  // Reflections and soft fill light come from the same sky and lawn
+  // Reflections and soft fill light come from the same sky, trees and lawn
   {
-    const env = new THREE.Scene();
-    env.add(new THREE.Mesh(skyGeo, skyMat), new THREE.Mesh(lawnGeo, lawnMat));
+    const env = new THREE.Scene(), skyE = new THREE.Mesh(sky.geometry, sky.material.clone()), ground = new THREE.Mesh(new THREE.CircleGeometry(YARD, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(.12, .19, .06) }));
+    skyE.material.uniforms.zenith.value.set(.36, .44, .58); skyE.material.uniforms.horizon.value.set(.85, .92, 1); // less blue, so shaded walls keep their paint color
+    env.add(skyE, ground, ...rings.map(m => m.clone()));
     const pm = new THREE.PMREMGenerator(renderer);
-    scene.environment = pm.fromScene(env, .02).texture;
+    scene.environment = pm.fromScene(env, .01, .5, 900).texture;
     pm.dispose();
   }
 
   const tex = textures();
   const std = (color, maps, o = {}) => new THREE.MeshStandardMaterial({ color, ...(maps && { map: maps.map, normalMap: maps.normalMap }), roughness: .78, metalness: 0, envMapIntensity: .42, ...o });
 
-  let shed = null, framing = false, groups = null;
+  let shed = null, framing = false, groups = null, fit = 20;
   function build(o) {
     if (shed) { scene.remove(shed); shed.traverse(m => { m.geometry?.dispose(); m.material?.dispose(); }); }
     shed = new THREE.Group();
@@ -239,11 +269,11 @@ export function createDesigner(el, opts = {}) {
       doorFlat: std(o.door, tex.trim, { roughness: .6 }), roof: std(o.roof, tex.shingle, { roughness: .95, envMapIntensity: .6, side: THREE.DoubleSide }),
       wood: std("#c39a66", tex.wood), post: std("#a0683c", tex.wood), block: std("#b5b3ad", tex.concrete, { roughness: .95 }), slab: std("#c8c4ba", tex.concrete, { roughness: .9 }),
       metal: std("#141414", null, { roughness: .42, metalness: .55, envMapIntensity: 1 }), dark: std("#0d1114", null, { roughness: 1, envMapIntensity: 0 }),
-      glass: new THREE.MeshPhysicalMaterial({ color: "#1a242c", roughness: .04, metalness: 0, clearcoat: 1, clearcoatRoughness: .02, reflectivity: .9, envMapIntensity: 1.5 }),
+      glass: new THREE.MeshPhysicalMaterial({ color: "#1a242c", roughness: .04, metalness: 0, clearcoat: 1, clearcoatRoughness: .02, reflectivity: .9, envMapIntensity: .85 }),
       pvc: std("#f3f2ee", null, { roughness: .5 }),
       // framing lumber: kiln-dried spruce-pine-fir, and greenish pressure-treated for the floor
       spfH: std("#e6cc9c", tex.lumber, { roughness: .82 }), spfV: std("#e6cc9c", tex.lumberV, { roughness: .82 }),
-      ptH: std("#b0a676", tex.lumber, { roughness: .85 }), osb: std("#d8b47c", tex.osb, { roughness: .9 }),
+      ptH: std("#b0a676", tex.lumber, { roughness: .85 }), osb: std("#d6c3a0", tex.osb, { roughness: .9 }),
     };
     M.door.normalScale.set(1, 1);
     const add = (geo, mat, x, y, z, parent = fin) => { const k = new THREE.Mesh(geo, mat); k.position.set(x, y, z); k.castShadow = k.receiveShadow = true; parent.add(k); return k; };
@@ -340,11 +370,13 @@ export function createDesigner(el, opts = {}) {
         m.rotation.set(r() * 3, r() * 3, r() * 3); m.scale.setScalar(.6 + r() * .7);
       }
     };
-    const win = g => {
-      pane(g, 1.75, 2.7, 0, 4.5, 2, 4);
-      if (o.shutters) for (const s of [-1, 1]) {
-        box(.8, 3.25, .08, M.doorFlat, s * 1.72, 4.5, .05, g);
-        for (const y of [3.75, 5.25]) box(.5, 1.15, .05, M.doorFlat, s * 1.72, y, .1, g);
+    const win = (g, room = 9) => { // room: clear wall from the window's center to the nearest trim
+      const trimW = o.shutters ? .14 : .28;
+      pane(g, 1.75, 2.7, 0, 4.5, 2, 4, trimW);
+      if (o.shutters) for (const s of [-1, 1]) { // narrower where the wall is short, so they never cover a door or corner
+        const x0 = .875 + trimW + .02, sw = Math.min(.8, room - x0 - .04), x = s * (x0 + sw / 2);
+        box(sw, 3.0, .08, M.doorFlat, x, 4.5, .05, g);
+        for (const y of [3.8, 5.2]) box(sw * .62, 1.1, .05, M.doorFlat, x, y, .1, g);
       }
       if (o.boxes) flowers(g, 2.1);
     };
@@ -396,18 +428,20 @@ export function createDesigner(el, opts = {}) {
       for (const s of [-1, 1]) box(.14, .4, len - .3, M.wood, s * doorW / 2, -.28, len / 2 - .15, g2);
     };
     if (o.ramp) place(doorWall, 0, ramp, sh);
-    const winAt = (side, u) => { place(side, u, win); openings.push({ side, u, ...winSize }); };
+    const winAt = (side, u, room) => { place(side, u, g => win(g, room)); openings.push({ side, u, ...winSize }); };
+    // Center of the clear wall between the door trim and the corner trim, and half its width
+    const beside = len => { const a = doorW / 2 + .38, b = len / 2 - .35; return [(a + b) / 2, (b - a) / 2]; };
     if (o.windows >= 2) {
       if (onEnd) for (const s of [-1, 1]) winAt("front", s * L / 4);
       else {
-        const room = (L - doorW - .8) / 2;
-        if (room >= 2.9) for (const s of [-1, 1]) winAt("front", s * (doorW / 2 + .4 + room / 2));
+        const room = (L - doorW - .8) / 2, [c, half] = beside(L);
+        if (room >= 2.9) for (const s of [-1, 1]) winAt("front", s * c, half);
         else { winAt("right", 0); winAt("left", 0); }
       }
     }
     if (o.windows >= 4) {
       winAt("left", 0);
-      if (onEnd) { if ((W - doorW) / 2 >= 3.2) for (const s of [-1, 1]) winAt("right", s * (doorW / 2 + (W - doorW) / 4 + .2)); }
+      if (onEnd) { if ((W - doorW) / 2 >= 3.2) { const [c, half] = beside(W); for (const s of [-1, 1]) winAt("right", s * c, half); } }
       else winAt("right", 0);
     }
 
@@ -428,34 +462,26 @@ export function createDesigner(el, opts = {}) {
       box(L + .4, .24, d + .1, M.slab, 0, .1, zf + d / 2 + .05, sh);
     }
 
-    // Grass blades tucked against the base so it sits in the lawn
-    const blade = new THREE.BufferGeometry();
-    blade.setAttribute("position", new THREE.Float32BufferAttribute([-.014, 0, 0, .014, 0, 0, .006, 1, .12], 3));
-    blade.setAttribute("normal", new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
-    const count = phone ? 3500 : 8000, grass = new THREE.InstancedMesh(blade, new THREE.MeshStandardMaterial({ roughness: .9, side: THREE.DoubleSide, envMapIntensity: .6 }), count);
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color(), zMax = W / 2 + (o.porch ? 5.15 : 0);
-    let made = 0;
-    for (let i = 0; i < count * 3 && made < count; i++) {
-      const spread = Math.pow(r(), 2.6) * 3.4, side = Math.floor(r() * 4);
-      let x, z;
-      if (side < 2) { x = (r() - .5) * (L + 4); z = side ? zMax - .35 + spread : -W / 2 + .35 - spread; }
-      else { z = -W / 2 + r() * (zMax + W / 2 + 2) - 1; x = side === 2 ? L / 2 - .35 + spread : -L / 2 + .35 - spread; }
-      if (o.ramp && !onEnd && Math.abs(x) < doorW / 2 + .15 && z > W / 2 && z < W / 2 + 3.9) continue;
-      if (o.ramp && onEnd && Math.abs(z) < doorW / 2 + .15 && x > L / 2 && x < L / 2 + 3.9) continue;
-      const h = (.1 + r() * .2) * (1.25 - spread * .28);
-      q.setFromEuler(new THREE.Euler((r() - .5) * .7, r() * 6.3, (r() - .5) * .7));
-      m4.compose(new V3(x, 0, z), q, new V3(1, h, 1));
-      grass.setMatrixAt(made, m4);
-      grass.setColorAt(made, col.setHSL(.22 + r() * .06, .42 + r() * .16, .1 + r() * .09));
-      made++;
-    }
-    grass.count = made; grass.receiveShadow = true;
-    sh.add(grass);
+    // No grass under the shed, ramp or patio
+    const far = [1e4, 1e4, 1e4, 1e4], g0 = .12, dw = doorW / 2 + .12;
+    holes.value[0].set(-L / 2 + g0, L / 2 - g0, -W / 2 + g0, W / 2 - g0);
+    holes.value[1].set(...(!o.ramp ? far : onEnd ? [L / 2 - 1, L / 2 + 3.75, -dw, dw] : [-dw, dw, W / 2 - 1, W / 2 + 3.75]));
+    holes.value[2].set(...(o.porch ? [-L / 2 - .2, L / 2 + .2, W / 2 - 1, W / 2 + 5.1] : far));
 
     frameShed({ S, M, sh, frm, openings });
     fin.visible = !framing; frm.visible = framing;
 
     scene.add(shed);
+    // Fit the shadows tightly around this shed so they stay crisp at every size
+    fit = Math.hypot(L / 2 + 1, W / 2 + (o.porch ? 3.6 : 1), 6.5);
+    for (const l of [sun, ...skies]) {
+      l.target.position.set(0, 5, o.porch ? 2.5 : 0);
+      Object.assign(l.shadow.camera, { left: -fit, right: fit, top: fit, bottom: -fit, near: 5, far: 125 });
+      l.shadow.camera.updateProjectionMatrix();
+      const texel = 2 * fit / l.shadow.mapSize.x;
+      l.shadow.normalBias = texel * 1.6; l.shadow.bias = -.0002;
+    }
+    relight();
     const target = new V3(0, base + (slant ? 3.6 : 3.3 + rise / 4), o.porch ? 1.2 : 0);
     const size = Math.hypot(L, W + (o.porch ? 5 : 0));
     const dist = Math.min(50, Math.max(21, size * 1.5 + 9) * Math.max(1, 1.3 / camera.aspect));
@@ -490,29 +516,45 @@ export function createDesigner(el, opts = {}) {
   const halton = (i, b) => { let f = 1, s = 0; while (i > 0) { f /= b; s += f * (i % b); i = Math.floor(i / b); } return s; };
   const aim = (l, d) => l.position.copy(d).multiplyScalar(55).add(l.target.position);
   const t1 = new V3().crossVectors(SUN, new V3(0, 1, 0)).normalize(), t2 = new V3().crossVectors(SUN, t1);
-  let n = 0, raf = 0, w = 0, h = 0, running = true, onDone = null;
-  function step() {
+  const aimSun = i => { const a = halton(i, 2) * 6.2832, d = i ? Math.sqrt(halton(i, 3)) * .022 : 0; aim(sun, SUN.clone().addScaledVector(t1, Math.cos(a) * d).addScaledVector(t2, Math.sin(a) * d).normalize()); sun.shadow.needsUpdate = true; };
+  // Each soft light covers its own slice of the sky; i picks a spot inside the slice
+  const aimSky = (k, i) => {
+    const u = (k + (i ? halton(i, 5) : .5)) / SKY_N, ph = (k * .618 + (i ? halton(i, 7) - .5 : 0) * .55) * 6.2832 + .5, up = .2 + .8 * Math.sqrt(1 - u), ring = Math.sqrt(1 - up * up);
+    aim(skies[k], new V3(Math.cos(ph) * ring, up, Math.sin(ph) * ring)); skies[k].shadow.needsUpdate = true;
+  };
+  function relight() { aimSun(0); for (let k = 0; k < SKY_N; k++) aimSky(k, 0); }
+  let n = 0, raf = 0, w = 0, h = 0, running = true, onDone = null, turn = null;
+  const START = 6; // how many soft passes the instant view counts for, so the picture settles without a jump
+  function step(now) {
     raf = 0;
     if (!w || !shed) return;
-    if (n === 0) { aim(sun, SUN); aim(skyLight, SUN); camera.clearViewOffset(); }
+    if (turn) turnTo(now);
+    controls.update(); // keeps gliding after a drag, and calls restart() while it moves
+    if (n === 0) camera.clearViewOffset();
     else {
-      const a = halton(n, 2) * 6.2832, s = Math.sqrt(halton(n, 3)) * .03;
-      aim(sun, SUN.clone().addScaledVector(t1, Math.cos(a) * s).addScaledVector(t2, Math.sin(a) * s).normalize());
-      const u = halton(n, 5), ph = halton(n, 7) * 6.2832, up = .12 + .88 * Math.sqrt(1 - u), ring = Math.sqrt(1 - up * up);
-      aim(skyLight, new V3(Math.cos(ph) * ring, up, Math.sin(ph) * ring));
+      aimSun(n); aimSky(n % SKY_N, 1 + Math.floor(n / SKY_N));
       camera.setViewOffset(w, h, halton(n, 2) - .5, halton(n, 3) - .5, w, h);
     }
     renderer.setRenderTarget(frame); renderer.render(scene, camera);
-    if (n <= 1) { mixMat.uniforms.k.value = 1; } else mixMat.uniforms.k.value = 1 / n;
+    mixMat.uniforms.k.value = n === 0 ? 1 : 1 / (START + n);
     mixMat.uniforms.a.value = accA.texture; mixMat.uniforms.b.value = frame.texture;
     pass(mixMat, accB); [accA, accB] = [accB, accA];
     outMat.uniforms.a.value = accA.texture;
-    // Keep the instant view up until a few soft passes are in, so it never flashes noisy
-    if (n === 0 || n > 10 || n >= FRAMES) pass(outMat, null);
+    pass(outMat, null);
     camera.clearViewOffset();
     n++;
-    if (n <= FRAMES && running) raf = requestAnimationFrame(step); else if (n > FRAMES) onDone?.();
+    if (n <= FRAMES || turn) { if (running && !raf) raf = requestAnimationFrame(step); } else onDone?.();
   }
+  // Glide to a view instead of jumping
+  const around = new THREE.Spherical();
+  function turnTo(now) {
+    turn.t0 ??= now;
+    const t = Math.min(1, (now - turn.t0) / 650), e = 1 - Math.pow(1 - t, 3);
+    around.set(build.dist, turn.p0 + (turn.p1 - turn.p0) * e, turn.a0 + (turn.a1 - turn.a0) * e);
+    camera.position.setFromSpherical(around).add(controls.target);
+    if (t === 1) turn = null;
+  }
+  controls.addEventListener("start", () => { turn = null; });
   function restart() { n = 0; if (!raf && running) raf = requestAnimationFrame(step); }
   controls.addEventListener("change", restart);
   // Stop drawing when scrolled away
@@ -537,13 +579,16 @@ export function createDesigner(el, opts = {}) {
     update(o) { last = { ...o }; build(last); },
     view(name) {
       const a = { front: 0, corner: .6, side: 1.4 }[name];
-      camera.position.copy(controls.target).add(new V3(Math.sin(a), name === "corner" ? .13 : .06, Math.cos(a)).normalize().multiplyScalar(build.dist));
-      controls.update(); restart();
+      const y = name === "corner" ? .13 : .06, off = camera.position.clone().sub(controls.target), s0 = new THREE.Spherical().setFromVector3(off);
+      let a1 = a; while (a1 - s0.theta > Math.PI) a1 -= 2 * Math.PI; while (s0.theta - a1 > Math.PI) a1 += 2 * Math.PI; // shortest way round
+      turn = { a0: s0.theta, a1, p0: s0.phi, p1: Math.acos(y / Math.hypot(1, y)) };
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) turn.t0 = -1e9;
+      restart();
     },
     snapshot() { pass(outMat, null); return renderer.domElement.toDataURL("image/jpeg", .85); },
     finished() { return n > FRAMES; },
     /** Show the framing (studs, rafters, joists) instead of the finished shed */
-    frame(on) { framing = !!on; if (groups) { groups.fin.visible = !framing; groups.frm.visible = framing; } restart(); },
+    frame(on) { framing = !!on; if (groups) { groups.fin.visible = !framing; groups.frm.visible = framing; relight(); } restart(); },
     get framing() { return framing; },
     set done(f) { onDone = f; },
     camera, controls, restart

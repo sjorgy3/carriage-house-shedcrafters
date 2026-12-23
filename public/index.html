@@ -202,7 +202,8 @@ footer{background:#161c19;color:#c5ccc6;padding:44px 0;font-size:.95rem}footer .
 <div class="att" id="att-d"><img alt="Your design"><span></span><button type="button">Remove</button></div><div class="att" id="att-s"><span></span><button type="button">Remove</button></div>
 <div class="f"><label for="f-name">Your name</label><input id="f-name" name="name" autocomplete="name" maxlength="80" aria-describedby="e-name"><small class="msg" id="e-name" role="alert"></small></div>
 <div class="f"><label for="f-phone">Phone number</label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="801-555-0123" aria-describedby="e-phone"><small class="msg" id="e-phone" role="alert"></small></div>
-<details class="add" id="add"><summary>Add email, city or notes <span class="opt">(optional)</span></summary><div class="f"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" maxlength="100" aria-describedby="e-email"><small class="msg" id="e-email" role="alert"></small></div><div class="f"><label for="f-city">City</label><input id="f-city" name="city" autocomplete="address-level2" maxlength="60"></div><div class="f"><label for="f-msg">Notes</label><textarea id="f-msg" name="message" maxlength="350"></textarea></div><label class="chk"><input type="checkbox" name="opt_in"> Also send me occasional deals and new designs</label></details>
+<div class="f"><label for="f-email">Email <span class="opt">(optional)</span></label><input id="f-email" name="email" type="email" autocomplete="email" maxlength="100" aria-describedby="e-email"><small class="msg" id="e-email" role="alert"></small></div>
+<details class="add" id="add"><summary>Add city or notes <span class="opt">(optional)</span></summary><div class="f"><label for="f-city">City</label><input id="f-city" name="city" autocomplete="address-level2" maxlength="60"></div><div class="f"><label for="f-msg">Notes</label><textarea id="f-msg" name="message" maxlength="350"></textarea></div><label class="chk"><input type="checkbox" name="opt_in"> Also send me occasional deals and new designs</label></details>
 <div class="hp" aria-hidden="true"><label>Leave blank <input name="hp_extra" tabindex="-1" autocomplete="off"></label></div>
 <p class="fail" id="fail" role="alert">Sorry, that didn't go through. Please try again, or call or text <a href="tel:+18015807925">801-580-7925</a>.</p>
 <button class="btn submit" type="submit">Get my free quote</button><p class="fine">We only use your info to contact you about your shed.</p></form>
@@ -416,7 +417,7 @@ form.addEventListener("submit", async e => {
   };
   for (const k in errors) { el[k].classList.toggle("err", !!errors[k]); el[k].setAttribute("aria-invalid", !!errors[k]); $("e-" + k).textContent = errors[k]; }
   const bad = Object.keys(errors).find(k => errors[k]);
-  if (bad) { if (bad === "email") $("add").open = true; el[bad].focus(); return; }
+  if (bad) { el[bad].focus(); return; }
   const lead = { project: use, details: touched ? sizeText() : "", timeline: "", name, phone, email, city: val("city"),
     message: [email && `Email: ${email}`, val("message") && `Notes: ${val("message")}`, touched && `Design: ${designText()}`, saved.size && `Likes photos: ${savedText()}`].filter(Boolean).join(" | ") };
   const btn = $$(".submit", form)[0], label = btn.textContent;

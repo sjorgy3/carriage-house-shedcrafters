@@ -12,7 +12,6 @@ test("home page: a quote request reaches the admin portal and the email, tagged 
   await page.locator("#quote").scrollIntoViewIfNeeded();
   await page.getByLabel("Your name").fill(name);
   await page.getByLabel("Phone number").fill("801-555-0142");
-  await page.locator("#add summary").click();
   await page.getByLabel("Email").fill("e2e@example.com");
   await page.getByRole("button", { name: "Get my free quote" }).click();
   await expect(page.locator("#thanks")).toBeVisible();
@@ -24,6 +23,26 @@ test("home page: a quote request reaches the admin portal and the email, tagged 
   const kinds = (await waitForRows<{ kind: string }>("select kind from site_events where visitor = $1 and kind in ('form_start', 'quote')", [v], 2)).map((r) => r.kind);
   expect(kinds.sort()).toEqual(["form_start", "quote"]);
 });
+
+for (const path of ["/", "/storage-sheds/", "/backyard-office/"]) {
+  test(`${path} asks for an email, catches typos in it, and passes it on`, async ({ page, context }) => {
+    const { emails } = await isolate(context);
+    await page.goto(path);
+    const name = tag("Quote Email");
+    await page.getByLabel("Your name").fill(name);
+    await page.getByLabel("Phone number").fill("801-555-0177");
+    await page.getByLabel(/^Email/).fill("pat@example");
+    await page.locator("#qf .submit").click();
+    await expect(page.locator("#e-email")).toHaveText("Please check your email address.");
+    expect(emails).toHaveLength(0);
+    await page.getByLabel(/^Email/).fill("pat@example.com");
+    await page.locator("#qf .submit").click();
+    await expect(page.locator("#thanks")).toBeVisible();
+    const [c] = await waitForRows("select email from contacts where name = $1", [name]);
+    expect(c).toEqual({ email: "pat@example.com" });
+    expect(String(emails[0].message)).toContain("Email: pat@example.com"); // what the business sees
+  });
+}
 
 test("landing page: quote request saved with its project", async ({ page, context }) => {
   await isolate(context);

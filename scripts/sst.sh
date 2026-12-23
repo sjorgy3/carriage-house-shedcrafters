@@ -1,5 +1,6 @@
 #!/bin/sh
-# Runs SST with credentials from `aws login` (SST can't read login sessions itself).
+# Runs SST with credentials from `aws login` (SST can't read login sessions itself). In GitHub Actions
+# it uses the short-lived credentials the workflow already set (.github/workflows/deploy.yml).
 # `deploy` runs the automated tests first and stops if any fail, then checks the live site
 # afterwards. SKIP_TESTS=1 skips both (emergencies only).
 if [ "$1" = "deploy" ] && [ "${SKIP_TESTS:-}" != "1" ]; then
@@ -7,9 +8,15 @@ if [ "$1" = "deploy" ] && [ "${SKIP_TESTS:-}" != "1" ]; then
   npm test || { echo "Tests failed, so nothing was deployed." >&2; exit 1; }
 fi
 export AWS_REGION="${AWS_REGION:-us-west-2}"
-creds="$(aws configure export-credentials --profile "${SST_AWS_PROFILE:-carriage}" --format env)" || {
-  echo "Sign in first: aws login --profile ${SST_AWS_PROFILE:-carriage}" >&2; exit 1; }
-eval "$creds"
+if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+  [ -n "${AWS_ACCESS_KEY_ID:-}" ] && [ -n "${AWS_SESSION_TOKEN:-}" ] || {
+    echo "No AWS credentials. Run configure-aws-credentials before this step." >&2; exit 1; }
+else
+  # On a computer, always use the named profile. Ignore any other AWS credentials that happen to be set.
+  creds="$(aws configure export-credentials --profile "${SST_AWS_PROFILE:-carriage}" --format env)" || {
+    echo "Sign in first: aws login --profile ${SST_AWS_PROFILE:-carriage}" >&2; exit 1; }
+  eval "$creds"
+fi
 unset AWS_PROFILE
 
 # Next 16's image optimizer requires these WebAssembly fallbacks, and OpenNext fails to bundle

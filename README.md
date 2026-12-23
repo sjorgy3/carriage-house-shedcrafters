@@ -71,7 +71,21 @@ The production stage serves www.carriagehousesheds.com (and admin.carriagehouses
 
 The domain's `www` record must not be a CNAME to another provider while a certificate is issued: ACM follows the CNAME and obeys that provider's CAA records.
 
-### 4. Inviting people
+### 4. Deploying from GitHub
+Everyday deploys run in GitHub Actions (`.github/workflows/deploy.yml`), so nobody has to sign in to AWS. Push to `admin-portal`, then start one from the repository's **Actions → Deploy to production → Run workflow** (choose the `admin-portal` branch), or:
+```bash
+gh workflow run deploy.yml --ref admin-portal
+```
+It runs the tests, deploys the production stage, then checks the live site. If the tests fail, nothing is deployed. GitHub only shows the **Run workflow** button while `deploy.yml` is also on the default branch (`main`); the version that runs is the one on `admin-portal`.
+
+There are no AWS keys in GitHub. Each run gets one-hour credentials for the `carriage-house-github-deploy` role, which only trusts this repository's `admin-portal` branch, so anyone who can push to that branch can deploy. The role is defined in `infra/github-deploy.yml`:
+```bash
+aws cloudformation deploy --profile carriage --region us-west-2 --capabilities CAPABILITY_NAMED_IAM \
+  --stack-name carriage-github-deploy --template-file infra/github-deploy.yml
+```
+The role can only update what already exists. If a change to `sst.config.ts` adds an AWS resource, or changes permissions, secrets, the domain or the nightly schedule, the GitHub deploy stops with `AccessDenied`. Deploy that change once from a computer (step 3).
+
+### 5. Inviting people
 Send someone an invite email with a temporary password. On first sign-in they choose their own password:
 ```bash
 aws cognito-idp admin-create-user --profile carriage --region us-west-2 \
@@ -124,7 +138,7 @@ the ad account, then generate a token with `ads_read`. On the Marketing page, pa
 
 Tests sign in with tokens made from a test key (`tests/support/auth.ts`); `lib/auth.ts` accepts that key only when `TEST_JWKS` is set and never on AWS.
 
-`npm run test:smoke` checks the live site and never creates leads, emails or tracking data. `npm run sst -- deploy` runs `npm test` first and stops if anything fails, then runs the live check after a production deploy (`SKIP_TESTS=1` skips both, for emergencies). GitHub Actions runs `npm test` on every push (`.github/workflows/test.yml`).
+`npm run test:smoke` checks the live site and never creates leads, emails or tracking data. `npm run sst -- deploy` runs `npm test` first and stops if anything fails, then runs the live check after a production deploy (`SKIP_TESTS=1` skips both, for emergencies). The GitHub deploy does the same (see "Deploying from GitHub").
 
 Run one group with `npm test -- --project=api`, or reuse the last build with `npm test -- --no-build`.
 

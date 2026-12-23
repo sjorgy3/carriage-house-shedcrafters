@@ -39,6 +39,9 @@ export default $config({
     const site = new sst.aws.Nextjs("Site", {
       link: [receipts],
       permissions: [{ actions: ["secretsmanager:GetSecretValue"], resources: [dbSecretArn] }],
+      // Browsers check for a newer copy on every visit, so nobody sees the old site after a deploy.
+      // CloudFront still keeps files for a day, and each deploy clears them.
+      assets: { nonVersionedFilesCacheHeader: "public,max-age=0,s-maxage=86400,must-revalidate" },
       // Reading a receipt with Claude can take a while. 60 seconds is CloudFront's limit.
       server: { timeout: "60 seconds", memory: "1536 MB" },
       // DNS for the domain is in Route 53 (registered at Wix, nameservers point to AWS).

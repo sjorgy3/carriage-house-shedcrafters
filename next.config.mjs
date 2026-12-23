@@ -3,7 +3,7 @@ const nextConfig = {
   // The marketing site is plain HTML in /public. Serve it at the root URL.
   async rewrites() {
     // Pages that live in a folder as index.html: landing pages, and old Wix addresses that forward to the home page.
-    const folders = ["storage-sheds", "backyard-office", "blog", "tool-sheds", "shed-customization-options"];
+    const folders = ["storage-sheds", "backyard-office", "privacy", "blog", "tool-sheds", "shed-customization-options"];
     return [
       { source: "/", destination: "/index.html" },
       ...folders.map((f) => ({ source: `/${f}`, destination: `/${f}/index.html` })),

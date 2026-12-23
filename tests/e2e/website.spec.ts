@@ -25,6 +25,19 @@ for (const { path, heading } of PAGES) {
   });
 }
 
+test("the privacy policy opens from the footer of every page", async ({ page, context }) => {
+  await isolate(context);
+  for (const { path } of PAGES) {
+    await page.goto(path);
+    await expect(page.locator("footer").getByRole("link", { name: "Privacy policy" })).toHaveAttribute("href", "/privacy/");
+  }
+  const errors = watchErrors(page);
+  expect((await page.goto("/privacy/"))?.status()).toBe(200);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy policy");
+  await expectNoSideScroll(page);
+  expect(errors).toEqual([]);
+});
+
 test("the gallery opens photos", async ({ page, context }) => {
   await isolate(context);
   await page.goto("/#work");

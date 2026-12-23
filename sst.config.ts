@@ -15,7 +15,6 @@ export default $config({
   },
   async run() {
     // Set once per stage with: npx sst secret set <Name> <value> --stage <stage>
-    const databaseUrl = new sst.Secret("DatabaseUrl");
     const cognitoClientSecret = new sst.Secret("CognitoClientSecret");
     // Claude API key for reading receipts. Until it's set, receipts are saved and items are entered by hand.
     const anthropicApiKey = new sst.Secret("AnthropicApiKey", "not-set");
@@ -28,12 +27,18 @@ export default $config({
     // Lets the nightly job call the site, and encrypts saved ad tokens. Random; set once.
     const cronSecret = new sst.Secret("CronSecret");
 
+    // The database from infra/stack.yml. RDS changes its password every week, so the site looks it up in
+    // Secrets Manager when it connects. Never save a copy of the password here.
+    const database = aws.rds.getInstanceOutput({ dbInstanceIdentifier: "carriage-crm" });
+    const dbSecretArn = database.masterUserSecrets.apply((s) => s[0].secretArn);
+
     // Receipt photos and PDFs. Private; the app streams them to signed-in admins.
     const receipts = new sst.aws.Bucket("Receipts");
 
     const isProd = $app.stage === "production";
     const site = new sst.aws.Nextjs("Site", {
       link: [receipts],
+      permissions: [{ actions: ["secretsmanager:GetSecretValue"], resources: [dbSecretArn] }],
       // Reading a receipt with Claude can take a while. 60 seconds is CloudFront's limit.
       server: { timeout: "60 seconds", memory: "1536 MB" },
       // DNS for the domain is in Route 53 (registered at Wix, nameservers point to AWS).
@@ -47,7 +52,8 @@ export default $config({
           }
         : undefined,
       environment: {
-        DATABASE_URL: databaseUrl.value,
+        DB_HOST: database.address,
+        DB_SECRET_ARN: dbSecretArn,
         COGNITO_CLIENT_SECRET: cognitoClientSecret.value,
         ANTHROPIC_API_KEY: anthropicApiKey.value,
         GOOGLE_OAUTH_CLIENT_ID: googleOAuthClientId.value,

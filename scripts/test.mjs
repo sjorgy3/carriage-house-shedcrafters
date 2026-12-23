@@ -95,7 +95,7 @@ try {
     FAKE_ADS_URL: fakeUrl,
   };
   // Keep real services out of tests
-  for (const k of ["ANTHROPIC_API_KEY", "RECEIPTS_BUCKET", "GOOGLE_SERVICE_ACCOUNT_EMAIL", "GOOGLE_PRIVATE_KEY", "GOOGLE_CALENDAR_ID", "APP_URL", "AWS_PROFILE", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"]) delete env[k];
+  for (const k of ["DB_HOST", "DB_SECRET_ARN", "ANTHROPIC_API_KEY", "RECEIPTS_BUCKET", "GOOGLE_SERVICE_ACCOUNT_EMAIL", "GOOGLE_PRIVATE_KEY", "GOOGLE_CALENDAR_ID", "APP_URL", "AWS_PROFILE", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"]) delete env[k];
   // next start reports its own default port (3000) to the app, so say where it really is
   env.APP_URL = `http://localhost:${PORT}`;
 

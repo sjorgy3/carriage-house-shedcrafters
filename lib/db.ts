@@ -1,6 +1,6 @@
 import "server-only";
-import { Pool, types, type PoolConfig } from "pg";
-import { RDS_CA } from "./rds-ca";
+import { Pool, types } from "pg";
+import { poolConfig } from "./db-config";
 
 // Postgres returns these as strings; turn them into what the pages expect.
 types.setTypeParser(1700, (v) => Number(v)); // numeric -> number
@@ -12,12 +12,6 @@ export function env(name: string): string {
   const v = process.env[name];
   if (!v) throw new Error(`Missing environment variable ${name}. See .env.example.`);
   return v;
-}
-
-/** Connection settings. Verifies the server's certificate unless DATABASE_SSL=off (local testing only). */
-export function poolConfig(): PoolConfig {
-  const ssl = process.env.DATABASE_SSL === "off" ? false : { ca: RDS_CA, rejectUnauthorized: true };
-  return { connectionString: env("DATABASE_URL"), ssl, max: 3, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 10_000 };
 }
 
 const g = globalThis as unknown as { __crmPool?: Pool };

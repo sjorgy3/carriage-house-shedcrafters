@@ -22,7 +22,7 @@ Public website plus a private admin portal (a simple CRM) for the business, host
 | Domain | Registered at Wix; DNS in Route 53 (Wix nameservers point to AWS). `carriagehousesheds.com` redirects to `www` | `sst.config.ts` |
 | Receipt photos | Private S3 bucket, encrypted; the app streams files to signed-in admins | `sst.config.ts` |
 | Receipt reading | Claude API (`claude-opus-5-5`), key in the `AnthropicApiKey` secret | `lib/receipts.ts` |
-| Database password | Secrets Manager (managed by RDS) | `infra/stack.yml` |
+| Database password | Secrets Manager. RDS changes it every week, so the site looks it up for each new connection; never save a copy | `infra/stack.yml`, `lib/db-config.ts` |
 
 The app's Lambda functions run outside a VPC, so the database accepts connections from the internet. It only allows TLS connections, the app checks the server's certificate (`lib/rds-ca.ts`), and the password is a generated secret. Moving the functions into a VPC (SST's `vpc` option, plus a NAT) would let the database go private. Roughly $18–20 a month.
 
@@ -61,7 +61,6 @@ npm run db:migrate
 ### 3. Hosting (SST)
 `npm run sst -- …` runs SST with the `carriage` profile (see `scripts/sst.sh`). Non-secret settings live in `sst.config.ts`. Store the secrets once per stage:
 ```bash
-npm run sst -- secret set DatabaseUrl 'postgres://…' --stage production
 npm run sst -- secret set CognitoClientSecret '…' --stage production
 npm run sst -- secret set AnthropicApiKey 'sk-ant-…' --stage production   # optional: turns on receipt reading
 npm run sst -- deploy --stage production

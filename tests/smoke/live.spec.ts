@@ -47,6 +47,10 @@ test("Google Analytics and Ads tags are still on the site", async ({ request }) 
   expect(js).toContain("/api/t");
 });
 
+test("the site can reach its database", async ({ request }) => {
+  expect((await request.get("/api/health")).status()).toBe(200);
+});
+
 test("the APIs answer without saving anything", async ({ request }) => {
   // tracker: staff cookie means nothing is stored
   expect((await request.post("/api/t", { headers: { ...staff, "content-type": "text/plain" }, data: "{}" })).status()).toBe(204);

@@ -18,10 +18,6 @@ declare module "sst" {
       "type": "sst.sst.Secret"
       "value": string
     }
-    "DatabaseUrl": {
-      "type": "sst.sst.Secret"
-      "value": string
-    }
     "GoogleAdsDeveloperToken": {
       "type": "sst.sst.Secret"
       "value": string

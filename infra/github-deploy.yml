@@ -1,0 +1,185 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Lets GitHub Actions deploy Carriage House ShedCrafters without saved AWS keys.
+
+# Deploy (owner only, see README):
+#   aws cloudformation deploy --profile carriage --region us-west-2 --capabilities CAPABILITY_NAMED_IAM \
+#     --stack-name carriage-github-deploy --template-file infra/github-deploy.yml
+#
+# The role can ship new versions of what already exists. It can't create or change IAM roles, DNS records,
+# certificates, the database or logins, or read receipt photos. Changes like those are deployed from a computer.
+
+Resources:
+  GitHubProvider:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: carriage-house-github-deploy
+      Description: GitHub Actions production deploys from the admin-portal branch
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Federated: !Ref GitHubProvider }
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                # The numbers are GitHub's permanent ids for the owner and repository, so a new repository
+                # that reuses the name doesn't match.
+                token.actions.githubusercontent.com:sub: repo:sjorgy3@87779735/carriage-house-shedcrafters@1454823699:ref:refs/heads/admin-portal
+      Policies:
+        - PolicyName: deploy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: SstSettings
+                Effect: Allow
+                Action: ssm:GetParameter
+                Resource:
+                  - arn:aws:ssm:us-west-2:965296182902:parameter/sst/bootstrap
+                  - arn:aws:ssm:us-west-2:965296182902:parameter/sst/passphrase/carriage-house/production
+              - Sid: UploadFiles
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:DeleteObject
+                Resource:
+                  - arn:aws:s3:::sst-state-mkbozfcsvxen/*
+                  - arn:aws:s3:::sst-asset-mkbozfcsvxen/*
+                  - arn:aws:s3:::carriage-house-production-siteassetsbucket-*/*
+              - Sid: LabelUploads # SST tags each function package with the app and stage
+                Effect: Allow
+                Action:
+                  - s3:GetObjectTagging
+                  - s3:PutObjectTagging
+                Resource: arn:aws:s3:::sst-asset-mkbozfcsvxen/*
+              - Sid: ReadBucketSettings
+                Effect: Allow
+                Action:
+                  - s3:ListBucket
+                  - s3:GetBucket*
+                  - s3:GetAccelerateConfiguration
+                  - s3:GetEncryptionConfiguration
+                  - s3:GetLifecycleConfiguration
+                  - s3:GetReplicationConfiguration
+                  - s3:ListTagsForResource
+                Resource:
+                  - arn:aws:s3:::sst-state-mkbozfcsvxen
+                  - arn:aws:s3:::sst-asset-mkbozfcsvxen
+                  - arn:aws:s3:::carriage-house-production-*
+              - Sid: UpdateFunctions
+                Effect: Allow
+                Action:
+                  - lambda:GetFunction
+                  - lambda:GetFunctionConfiguration
+                  - lambda:GetFunctionCodeSigningConfig
+                  - lambda:GetFunctionUrlConfig
+                  - lambda:GetPolicy
+                  - lambda:ListTags
+                  - lambda:ListVersionsByFunction
+                  - lambda:UpdateFunctionCode
+                  - lambda:UpdateFunctionConfiguration
+                Resource:
+                  - arn:aws:lambda:us-west-2:965296182902:function:carriage-house-production-*
+                  - arn:aws:lambda:us-west-2:965296182902:function:carriage-hous-production-*
+                  - arn:aws:lambda:us-west-2:965296182902:function:SiteRevalidationEventsSubscriber*
+              - Sid: RunCacheSeeder
+                Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: arn:aws:lambda:us-west-2:965296182902:function:carriage-hous-production-SiteRevalidationSeeder*
+              - Sid: KeepExistingRolesOnFunctions
+                Effect: Allow
+                Action: iam:PassRole
+                Resource:
+                  - arn:aws:iam::965296182902:role/carriage-house-production-*
+                  - arn:aws:iam::965296182902:role/prod-SiteRevalidationEventsSubscriber*
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: lambda.amazonaws.com
+              - Sid: ReadRoles
+                Effect: Allow
+                Action:
+                  - iam:GetRole
+                  - iam:GetRolePolicy
+                  - iam:ListRolePolicies
+                  - iam:ListAttachedRolePolicies
+                Resource:
+                  - arn:aws:iam::965296182902:role/carriage-house-production-*
+                  - arn:aws:iam::965296182902:role/prod-SiteRevalidationEventsSubscriber*
+              - Sid: UpdateCloudFront
+                Effect: Allow
+                Action:
+                  - cloudfront:CreateInvalidation
+                  - cloudfront:GetInvalidation
+                  - cloudfront:GetDistribution
+                  - cloudfront:GetDistributionConfig
+                  - cloudfront:UpdateDistribution
+                  - cloudfront:ListTagsForResource
+                  - cloudfront:GetFunction
+                  - cloudfront:DescribeFunction
+                  - cloudfront:UpdateFunction
+                  - cloudfront:PublishFunction
+                  - cloudfront:DescribeKeyValueStore
+                Resource:
+                  - arn:aws:cloudfront::965296182902:distribution/E1GODVPWH44H86
+                  - arn:aws:cloudfront::965296182902:distribution/E2VV6ZNDUBM0H8
+                  - arn:aws:cloudfront::965296182902:function/carriage-house-production-*
+                  - arn:aws:cloudfront::965296182902:function/car-production-*
+                  - arn:aws:cloudfront::965296182902:key-value-store/4bfc88be-b20d-4b27-94e0-2adc66099b44
+              - Sid: UpdateRoutes
+                Effect: Allow
+                Action:
+                  - cloudfront-keyvaluestore:DescribeKeyValueStore
+                  - cloudfront-keyvaluestore:GetKey
+                  - cloudfront-keyvaluestore:ListKeys
+                  - cloudfront-keyvaluestore:PutKey
+                  - cloudfront-keyvaluestore:DeleteKey
+                  - cloudfront-keyvaluestore:UpdateKeys
+                Resource: arn:aws:cloudfront::965296182902:key-value-store/4bfc88be-b20d-4b27-94e0-2adc66099b44
+              - Sid: ReadQueueAndTable
+                Effect: Allow
+                Action:
+                  - sqs:GetQueueAttributes
+                  - sqs:GetQueueUrl
+                  - sqs:ListQueueTags
+                  - dynamodb:DescribeTable
+                  - dynamodb:DescribeContinuousBackups
+                  - dynamodb:DescribeTimeToLive
+                  - dynamodb:ListTagsOfResource
+                  - scheduler:GetSchedule
+                Resource:
+                  - arn:aws:sqs:us-west-2:965296182902:carriage-house-production-*
+                  - arn:aws:dynamodb:us-west-2:965296182902:table/carriage-house-production-*
+                  - arn:aws:scheduler:us-west-2:965296182902:schedule/default/carriage-house-production-*
+              - Sid: ReadDomain
+                Effect: Allow
+                Action:
+                  - route53:GetHostedZone
+                  - route53:ListResourceRecordSets
+                  - acm:DescribeCertificate
+                  - acm:ListTagsForCertificate
+                Resource:
+                  - arn:aws:route53:::hostedzone/Z05713431KMFC58SQ94HA
+                  - arn:aws:acm:us-east-1:965296182902:certificate/*
+              - Sid: LookUps
+                Effect: Allow
+                Action:
+                  - rds:DescribeDBInstances
+                  - logs:DescribeLogGroups
+                  - logs:ListTagsForResource
+                  - lambda:GetEventSourceMapping
+                  - cloudfront:GetCachePolicy
+                  - route53:ListHostedZones
+                  - route53:GetChange
+                Resource: "*"
+
+Outputs:
+  RoleArn:
+    Value: !GetAtt DeployRole.Arn

@@ -1,0 +1,34 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Sending email from carriagehousesheds.com (Amazon SES). Sending only; there is no inbox.
+
+Parameters:
+  HostedZoneId:
+    Type: AWS::Route53::HostedZone::Id
+  Domain:
+    Type: String
+    Default: carriagehousesheds.com
+
+Resources:
+  Identity:
+    Type: AWS::SES::EmailIdentity
+    Properties:
+      EmailIdentity: !Ref Domain
+      DkimSigningAttributes: { NextSigningKeyLength: RSA_2048_BIT }
+      MailFromAttributes: { MailFromDomain: !Sub "mail.${Domain}", BehaviorOnMxFailure: USE_DEFAULT_VALUE }
+
+  # Proof that mail really comes from this domain: DKIM signatures, SPF for the return address, and DMARC
+  Records:
+    Type: AWS::Route53::RecordSetGroup
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      RecordSets:
+        - { Name: !GetAtt Identity.DkimDNSTokenName1, Type: CNAME, TTL: "1800", ResourceRecords: [!GetAtt Identity.DkimDNSTokenValue1] }
+        - { Name: !GetAtt Identity.DkimDNSTokenName2, Type: CNAME, TTL: "1800", ResourceRecords: [!GetAtt Identity.DkimDNSTokenValue2] }
+        - { Name: !GetAtt Identity.DkimDNSTokenName3, Type: CNAME, TTL: "1800", ResourceRecords: [!GetAtt Identity.DkimDNSTokenValue3] }
+        - { Name: !Sub "mail.${Domain}", Type: MX, TTL: "1800", ResourceRecords: [!Sub "10 feedback-smtp.${AWS::Region}.amazonses.com"] }
+        - { Name: !Sub "mail.${Domain}", Type: TXT, TTL: "1800", ResourceRecords: ['"v=spf1 include:amazonses.com ~all"'] }
+        - { Name: !Sub "_dmarc.${Domain}", Type: TXT, TTL: "1800", ResourceRecords: ['"v=DMARC1; p=none"'] }
+
+Outputs:
+  IdentityArn:
+    Value: !Sub "arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/${Domain}"
